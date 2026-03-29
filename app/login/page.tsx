@@ -4,10 +4,50 @@ import Link from "next/link";
 import Navbar from "../components/layout/navbar";
 import Footer from "../components/layout/footer";
 import { Eye, EyeOff, Lock, Mail, ShieldCheck } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { supabase } from "../lib/supabase";
+import { useRouter, useSearchParams } from "next/navigation";
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    const confirmed = searchParams.get("confirmed");
+    if (confirmed === "true") {
+      alert("Email confirmed successfully. You can now sign in.");
+    }
+  }, [searchParams]);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error) {
+      alert(error.message);
+      setLoading(false);
+      return;
+    }
+
+    if (!data.user.email_confirmed_at) {
+      alert("Please confirm your email first.");
+      setLoading(false);
+      return;
+    }
+
+    router.push("/dashboard");
+    setLoading(false);
+  };
 
   return (
     <main className="min-h-screen bg-[#F8F9FA] text-[#0F2340]">
@@ -27,11 +67,10 @@ export default function LoginPage() {
 
         <div className="container-page relative">
           <div className="mx-auto max-w-md rounded-[28px] bg-white p-8 shadow-[0_20px_60px_rgba(15,35,64,0.18)]">
-            {/* Header */}
             <div className="mb-10 flex items-start gap-5">
-              <div className="flex h-28 w-28 items-center justify-center rounded-md bg-[#F8F9FA]">
+              <div className="flex h-20 w-20 items-center justify-center rounded-md bg-[#F8F9FA]">
                 <img
-                  src="/images/logo.png"
+                  src="/images/pfelogo.png"
                   alt="Logo"
                   className="h-16 w-auto object-contain"
                 />
@@ -55,8 +94,7 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Form */}
-            <form className="space-y-7">
+            <form onSubmit={handleLogin} className="space-y-7">
               <div>
                 <label className="mb-3 block text-[18px] font-medium text-[#1B365D]">
                   Email
@@ -65,6 +103,8 @@ export default function LoginPage() {
                   <Mail className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
                   <input
                     type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="you@example.com"
                     className="h-14 w-full rounded-2xl border border-[#E5E7EB] bg-white pl-12 pr-4 text-[17px] text-gray-900 outline-none transition focus:border-[#1B365D] focus:ring-4 focus:ring-[#1B365D]/10"
                   />
@@ -89,8 +129,10 @@ export default function LoginPage() {
                   <Lock className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
                   <input
                     type={showPassword ? "text" : "password"}
-                    defaultValue="password123"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                     className="h-14 w-full rounded-2xl border border-[#E5E7EB] bg-white pl-12 pr-12 text-[17px] text-gray-900 outline-none transition focus:border-[#1B365D] focus:ring-4 focus:ring-[#1B365D]/10"
+                    placeholder="Enter your password"
                   />
 
                   <button
@@ -109,20 +151,19 @@ export default function LoginPage() {
 
               <button
                 type="submit"
-                className="h-14 w-full rounded-2xl bg-[#1B365D] text-[20px] font-semibold text-white transition hover:bg-[#0F2340]"
+                disabled={loading}
+                className="h-14 w-full rounded-2xl bg-[#1B365D] text-[20px] font-semibold text-white transition hover:bg-[#0F2340] disabled:opacity-60"
               >
-                Sign In
+                {loading ? "Signing in..." : "Sign In"}
               </button>
             </form>
 
-            {/* Divider */}
             <div className="my-8 flex items-center gap-4">
               <div className="h-px flex-1 bg-gray-200" />
               <span className="text-sm text-gray-400">or</span>
               <div className="h-px flex-1 bg-gray-200" />
             </div>
 
-            {/* Google */}
             <button
               type="button"
               className="flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-gray-200 bg-white text-[18px] font-medium text-[#0F2340] transition hover:bg-gray-50"
@@ -135,7 +176,6 @@ export default function LoginPage() {
               Continue with Google
             </button>
 
-            {/* Footer text */}
             <div className="mt-10 text-center">
               <p className="text-[17px] text-gray-500">
                 Don&apos;t have an account?{" "}
@@ -148,12 +188,11 @@ export default function LoginPage() {
               </p>
             </div>
 
-            {/* Security note */}
             <div className="mt-8 flex items-start gap-3 rounded-2xl bg-[#F8F9FA] p-4">
               <ShieldCheck className="mt-0.5 h-5 w-5 flex-shrink-0 text-[#2E7D32]" />
               <p className="text-sm leading-6 text-gray-600">
                 Your login is encrypted and protected. We never share your data
-                with professionals unless you request an introduction. 
+                with professionals unless you request an introduction.
               </p>
             </div>
           </div>

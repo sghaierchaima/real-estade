@@ -93,6 +93,12 @@ export default function Navbar() {
             >
               Learn
             </Link>
+            <Link
+  href="/dashboard"
+  className="text-lg font-medium text-[#1B365D] hover:text-[#0F2340]"
+>
+  Dashboard
+</Link>
           </nav>
 
           {/* Desktop buttons */}
