@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import Navbar from "../../../app/components/layout/navbar";
+import Footer from "../../../app/components/layout/footer";
 import {
   Calculator,
   TrendingUp,

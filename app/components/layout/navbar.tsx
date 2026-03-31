@@ -53,9 +53,9 @@ export default function Navbar() {
             </Link>
 
             <Link
-              href="/market-insights"
+              href="/market"
               className={`flex items-center text-base font-medium transition-colors ${
-                isActive("/market-insights")
+                isActive("/market")
                   ? "text-[#1B365D]"
                   : "text-[#6C757D] hover:text-[#1B365D]"
               }`}
@@ -74,9 +74,9 @@ export default function Navbar() {
             </Link>
 
             <Link
-              href="/professionals"
+              href="/find-professionals"
               className={`flex items-center text-base font-medium transition-colors ${
-                isActive("/professionals")
+                isActive("/find-professionals")
                   ? "text-[#1B365D]"
                   : "text-[#6C757D] hover:text-[#1B365D]"
               }`}

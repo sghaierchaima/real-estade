@@ -1,70 +1,3 @@
-<<<<<<< HEAD
-import Image from "next/image";
-
-export default function Home() {
-  return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
-  );
-}
-=======
 import Link from "next/link";
 import {
   ArrowRight,
@@ -110,8 +43,8 @@ export default function HomePage() {
 
             <p className="mx-auto mt-8 max-w-3xl text-xl leading-9 text-gray-200">
               The trusted platform for foreign buyers. Get free tools, expert
-              education, and matched with verified professionals to make your
-              Portugal property journey safe and successful.
+              education, and get matched with verified professionals to make
+              your Portugal property journey safe and successful.
             </p>
 
             <div className="mt-10 flex flex-col justify-center gap-4 sm:flex-row">
@@ -197,7 +130,10 @@ export default function HomePage() {
 
                 <div className="mt-5 flex items-center justify-between">
                   <div className="text-3xl font-bold text-[#1B365D]">€850K</div>
-                  <Link href="/properties" className="btn-navy h-12 px-5 text-base">
+                  <Link
+                    href="/properties"
+                    className="btn-navy h-12 px-5 text-base"
+                  >
                     View All Properties
                   </Link>
                 </div>
@@ -210,12 +146,16 @@ export default function HomePage() {
             <h2 className="mb-2 text-4xl font-semibold text-[#0F2340]">
               Market Insights
             </h2>
-            <p className="mb-8 text-lg text-gray-600">Real-time data and trends</p>
+            <p className="mb-8 text-lg text-gray-600">
+              Real-time data and trends
+            </p>
 
             <div className="card rounded-3xl p-6">
               <div className="rounded-2xl bg-gradient-to-br from-[#1B365D]/5 to-[#C9A227]/5 p-5">
                 <div className="mb-2 flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Avg. Price per m²</span>
+                  <span className="text-sm text-gray-600">
+                    Avg. Price per m²
+                  </span>
                   <div className="flex items-center gap-1 text-[#2E7D32]">
                     <TrendingUp className="h-4 w-4" />
                     <span className="text-sm font-semibold">+5.2%</span>
@@ -230,7 +170,7 @@ export default function HomePage() {
                 <MetricRow label="Days on Market" value="42 days avg" />
               </div>
 
-              <Link href="/market-insights" className="btn-navy mt-6 w-full">
+              <Link href="/market" className="btn-navy mt-6 w-full">
                 View Full Market Report
                 <ArrowRight className="ml-2 h-5 w-5" />
               </Link>
@@ -286,7 +226,7 @@ export default function HomePage() {
                 "Verified Lawyers",
                 "Expert Brokers",
               ]}
-              href="/professionals"
+              href="/find-professionals"
             />
           </div>
         </div>
@@ -315,7 +255,7 @@ export default function HomePage() {
               icon={<Calculator className="h-7 w-7" />}
               title="Mortgage Calculator"
               description="Calculate monthly payments, total interest, and amortization schedules."
-              href="/tools"
+              href="/tools/mortgage-calculator"
               gradient="from-[#1B365D] to-[#0F2340]"
             />
 
@@ -323,7 +263,7 @@ export default function HomePage() {
               icon={<DollarSign className="h-7 w-7" />}
               title="Affordability Calculator"
               description="Understand your true buying power based on income and expenses."
-              href="/tools"
+              href="/tools/affordability-calculator"
               gradient="from-[#2E7D32] to-[#1B5E20]"
             />
 
@@ -331,7 +271,7 @@ export default function HomePage() {
               icon={<MapPin className="h-7 w-7" />}
               title="Neighborhood Finder"
               description="Explore neighborhoods with data on schools, transport, and amenities."
-              href="/tools"
+              href="/tools/neighborhood-finder"
               gradient="from-[#C9A227] to-[#F9A825]"
             />
 
@@ -339,7 +279,7 @@ export default function HomePage() {
               icon={<TrendingUp className="h-7 w-7" />}
               title="Price Checker"
               description="Compare property prices and identify fair market values."
-              href="/tools"
+              href="/tools/price-checker"
               gradient="from-[#1976D2] to-[#1565C0]"
             />
 
@@ -355,7 +295,7 @@ export default function HomePage() {
               icon={<CheckCircle className="h-7 w-7" />}
               title="Property Valuation"
               description="Get instant property valuations based on market data."
-              href="/tools"
+              href="/tools/property-valuation"
               gradient="from-[#7B1FA2] to-[#6A1B9A]"
             />
           </div>
@@ -422,7 +362,7 @@ export default function HomePage() {
               />
             </div>
 
-            <Link href="/professionals" className="btn-navy mt-8">
+            <Link href="/find-professionals" className="btn-navy mt-8">
               Browse Professionals
               <ArrowRight className="ml-2 h-5 w-5" />
             </Link>
@@ -567,7 +507,10 @@ function QuestionCard({
 
       <div className="mt-6 space-y-2">
         {items.map((item) => (
-          <div key={item} className="flex items-center gap-2 text-sm text-gray-700">
+          <div
+            key={item}
+            className="flex items-center gap-2 text-sm text-gray-700"
+          >
             <CheckCircle className="h-4 w-4 text-[#2E7D32]" />
             {item}
           </div>
@@ -575,7 +518,7 @@ function QuestionCard({
       </div>
 
       <Link href={href} className="btn-outline mt-6 w-full">
-        Explore Tools
+        Explore
       </Link>
     </div>
   );
@@ -661,7 +604,9 @@ function ProfessionalCard({
 }) {
   return (
     <div className="professional-card group">
-      <div className={`absolute left-0 right-0 top-0 h-1 bg-gradient-to-r ${topColor}`} />
+      <div
+        className={`absolute left-0 right-0 top-0 h-1 bg-gradient-to-r ${topColor}`}
+      />
 
       <div className="h-20 w-20 overflow-hidden rounded-full bg-gradient-to-br from-gray-100 to-gray-200 ring-4 ring-white shadow-lg">
         <img
@@ -692,4 +637,3 @@ function ProfessionalCard({
     </div>
   );
 }
->>>>>>> 0d2b7bfe5f4934c80621fd23a10856f6dcbc5a1f

@@ -1,7 +1,7 @@
 "use client";
 
-import Navbar from "@/components/layout/Navbar";
-import Footer from "@/components/layout/Footer";
+import Navbar from "../../app/components/layout/navbar";
+import Footer from "../../app/components/layout/footer";
 import Link from "next/link";
 import {
   Sparkles,
