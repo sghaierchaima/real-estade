@@ -1,39 +1,179 @@
-// app/dashboard/professionals/page.tsx
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Eye, Mail, Search, SlidersHorizontal, Star } from "lucide-react";
+import { getCurrentUserProfile, UserProfile } from "@/app/lib/auth";
+import { supabase } from "@/app/lib/supabase";
 
-const stats = [
-  { label: "Total Professionals", value: "187", sub: "+12 this month" },
-  { label: "Active", value: "164", sub: "88% active rate" },
-  { label: "Pending Review", value: "15", sub: "Awaiting approval" },
-  { label: "Avg. Rating", value: "4.8", sub: "Excellent", star: true },
-];
+type ProfessionalProfileRow = {
+  id: string;
+  full_name: string | null;
+  email: string | null;
+  role: "buyer" | "professional" | "admin";
+  created_at?: string | null;
 
-const professionals = [
-  {
-    initials: "S",
-    name: "Sofia Martinez",
-    email: "sofia.m@broker.com",
-    type: "Mortgage Broker",
-    rating: "4.9",
-    reviews: "127",
-    clients: "45 clients",
-    languages: "EN, PT, ES",
-    status: "Active",
-  },
-  {
-    initials: "D",
-    name: "David Chen",
-    email: "david.c@law.com",
-    type: "Real Estate Lawyer",
-    rating: "5.0",
-    reviews: "89",
-    clients: "32 clients",
-    languages: "EN, PT, CN",
-    status: "Active",
-  },
-];
+  phone?: string | null;
+  avatar_url?: string | null;
+  bio?: string | null;
+  company_name?: string | null;
+  professional_type?: string | null;
+  languages?: string[] | null;
+  rating?: number | null;
+  reviews_count?: number | null;
+  clients_count?: number | null;
+  verification_status?: "pending" | "active" | "suspended" | null;
+  is_featured?: boolean | null;
+  profile_completion?: number | null;
+};
+
+function getInitials(name: string | null, email: string | null) {
+  if (name && name.trim()) return name.trim().charAt(0).toUpperCase();
+  if (email && email.trim()) return email.trim().charAt(0).toUpperCase();
+  return "P";
+}
+
+function statusBadge(status: string) {
+  if (status === "active") return "bg-[#DCFCE7] text-[#16A34A]";
+  if (status === "pending") return "bg-[#FEF3C7] text-[#B54708]";
+  if (status === "suspended") return "bg-[#FEE2E2] text-[#DC2626]";
+  return "bg-[#F3F4F6] text-[#475467]";
+}
 
 export default function ProfessionalsPage() {
+  const router = useRouter();
+
+  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [professionals, setProfessionals] = useState<ProfessionalProfileRow[]>([]);
+  const [search, setSearch] = useState("");
+
+  const loadPage = async () => {
+    setLoading(true);
+
+    const profile = await getCurrentUserProfile();
+
+    if (!profile) {
+      router.push("/login");
+      return;
+    }
+
+    if (profile.role !== "admin") {
+      router.push("/dashboard");
+      return;
+    }
+
+    setCurrentUser(profile);
+
+    const { data, error } = await supabase
+      .from("profiles")
+      .select(`
+        id,
+        full_name,
+        email,
+        role,
+        created_at,
+        phone,
+        avatar_url,
+        bio,
+        company_name,
+        professional_type,
+        languages,
+        rating,
+        reviews_count,
+        clients_count,
+        verification_status,
+        is_featured,
+        profile_completion
+      `)
+      .eq("role", "professional")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("LOAD PROFESSIONALS ERROR:", error);
+      setProfessionals([]);
+    } else {
+      setProfessionals((data ?? []) as ProfessionalProfileRow[]);
+    }
+
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    loadPage();
+  }, []);
+
+  const filteredProfessionals = useMemo(() => {
+    return professionals.filter((pro) => {
+      const q = search.toLowerCase();
+
+      const name = pro.full_name?.toLowerCase() ?? "";
+      const email = pro.email?.toLowerCase() ?? "";
+      const type = pro.professional_type?.toLowerCase() ?? "";
+      const company = pro.company_name?.toLowerCase() ?? "";
+
+      return (
+        name.includes(q) ||
+        email.includes(q) ||
+        type.includes(q) ||
+        company.includes(q)
+      );
+    });
+  }, [professionals, search]);
+
+  const stats = useMemo(() => {
+    const totalProfessionals = professionals.length;
+
+    const activeProfessionals = professionals.filter(
+      (pro) => pro.verification_status === "active"
+    ).length;
+
+    const pendingReview = professionals.filter(
+      (pro) => pro.verification_status === "pending"
+    ).length;
+
+    const avgRating =
+      professionals.length > 0
+        ? (
+            professionals.reduce(
+              (acc, pro) => acc + Number(pro.rating || 0),
+              0
+            ) / professionals.length
+          ).toFixed(1)
+        : "0.0";
+
+    return [
+      {
+        label: "Total Professionals",
+        value: totalProfessionals.toLocaleString(),
+        sub: "+ dynamic data",
+      },
+      {
+        label: "Active",
+        value: activeProfessionals.toLocaleString(),
+        sub:
+          totalProfessionals > 0
+            ? `${Math.round((activeProfessionals / totalProfessionals) * 100)}% active rate`
+            : "0% active rate",
+      },
+      {
+        label: "Pending Review",
+        value: pendingReview.toLocaleString(),
+        sub: "Awaiting approval",
+      },
+      {
+        label: "Avg. Rating",
+        value: avgRating,
+        sub: "Based on reviews",
+        star: true,
+      },
+    ];
+  }, [professionals]);
+
+  if (loading) {
+    return <div className="p-6 text-[#475467]">Loading professionals...</div>;
+  }
+
   return (
     <div className="space-y-8">
       <div className="flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
@@ -62,7 +202,9 @@ export default function ProfessionalsPage() {
               {item.value}
             </p>
             <div className="mt-10 flex items-center gap-2 text-[15px] text-[#667085]">
-              {item.star && <Star className="h-4 w-4 fill-[#D4AF37] text-[#D4AF37]" />}
+              {"star" in item && item.star ? (
+                <Star className="h-4 w-4 fill-[#D4AF37] text-[#D4AF37]" />
+              ) : null}
               <span>{item.sub}</span>
             </div>
           </div>
@@ -77,7 +219,9 @@ export default function ProfessionalsPage() {
               <input
                 type="text"
                 placeholder="Search professionals..."
-                className="h-14 w-full rounded-2xl border border-[#D0D5DD] bg-white pl-14 pr-4 text-[17px] text-[#0F2340] outline-none placeholder:text-[#98A2B3]"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-14 w-full rounded-2xl border border-[#D0D5DD] bg-white pl-14 pr-4 text-[17px] text-[#0F2340] outline-none placeholder:text-[#98A2B3] focus:border-[#1B365D] focus:ring-4 focus:ring-[#1B365D]/10"
               />
             </div>
 
@@ -108,58 +252,84 @@ export default function ProfessionalsPage() {
             </thead>
 
             <tbody>
-              {professionals.map((pro) => (
-                <tr key={pro.email} className="border-t border-[#EAECF0]">
-                  <td className="px-7 py-5">
-                    <div className="flex items-center gap-4">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[linear-gradient(135deg,#475467_0%,#D4AF37_100%)] text-[18px] font-semibold text-white">
-                        {pro.initials}
+              {filteredProfessionals.map((pro) => {
+                const initials = getInitials(pro.full_name, pro.email);
+
+                return (
+                  <tr key={pro.id} className="border-t border-[#EAECF0]">
+                    <td className="px-7 py-5">
+                      <div className="flex items-center gap-4">
+                        {pro.avatar_url ? (
+                          <img
+                            src={pro.avatar_url}
+                            alt={pro.full_name || "Professional"}
+                            className="h-12 w-12 rounded-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[linear-gradient(135deg,#475467_0%,#D4AF37_100%)] text-[18px] font-semibold text-white">
+                            {initials}
+                          </div>
+                        )}
+
+                        <div>
+                          <p className="text-[18px] font-semibold text-[#0F2340]">
+                            {pro.full_name || "Unnamed professional"}
+                          </p>
+                          <p className="text-[15px] text-[#667085]">
+                            {pro.email || "No email"}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-[18px] font-semibold text-[#0F2340]">
-                          {pro.name}
-                        </p>
-                        <p className="text-[15px] text-[#667085]">{pro.email}</p>
+                    </td>
+
+                    <td className="px-7 py-5 text-[18px] text-[#0F2340]">
+                      {pro.professional_type || "Not specified"}
+                    </td>
+
+                    <td className="px-7 py-5">
+                      <div className="flex items-center gap-2">
+                        <Star className="h-4 w-4 fill-[#D4AF37] text-[#D4AF37]" />
+                        <span className="text-[18px] font-semibold text-[#0F2340]">
+                          {Number(pro.rating || 0).toFixed(1)}
+                        </span>
+                        <span className="text-[15px] text-[#667085]">
+                          ({pro.reviews_count || 0})
+                        </span>
                       </div>
-                    </div>
-                  </td>
+                    </td>
 
-                  <td className="px-7 py-5 text-[18px] text-[#0F2340]">{pro.type}</td>
+                    <td className="px-7 py-5 text-[18px] text-[#0F2340]">
+                      {pro.clients_count || 0} clients
+                    </td>
 
-                  <td className="px-7 py-5">
-                    <div className="flex items-center gap-2">
-                      <Star className="h-4 w-4 fill-[#D4AF37] text-[#D4AF37]" />
-                      <span className="text-[18px] font-semibold text-[#0F2340]">
-                        {pro.rating}
+                    <td className="px-7 py-5 text-[18px] text-[#475467]">
+                      {pro.languages?.length ? pro.languages.join(", ") : "-"}
+                    </td>
+
+                    <td className="px-7 py-5">
+                      <span
+                        className={`rounded-full px-4 py-1.5 text-[15px] font-semibold capitalize ${statusBadge(
+                          pro.verification_status || "pending"
+                        )}`}
+                      >
+                        {pro.verification_status || "pending"}
                       </span>
-                      <span className="text-[15px] text-[#667085]">
-                        ({pro.reviews})
-                      </span>
-                    </div>
-                  </td>
+                    </td>
 
-                  <td className="px-7 py-5 text-[18px] text-[#0F2340]">{pro.clients}</td>
-                  <td className="px-7 py-5 text-[18px] text-[#475467]">{pro.languages}</td>
-
-                  <td className="px-7 py-5">
-                    <span className="rounded-full bg-[#DCFCE7] px-4 py-1.5 text-[15px] font-semibold text-[#16A34A]">
-                      {pro.status}
-                    </span>
-                  </td>
-
-                  <td className="px-7 py-5">
-                    <div className="flex items-center justify-end gap-5 text-[#0F2340]">
-                      <button className="inline-flex items-center gap-2 text-[18px] font-medium">
-                        <Eye className="h-5 w-5" />
-                        View
-                      </button>
-                      <button>
-                        <Mail className="h-5 w-5" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    <td className="px-7 py-5">
+                      <div className="flex items-center justify-end gap-5 text-[#0F2340]">
+                        <button className="inline-flex items-center gap-2 text-[18px] font-medium">
+                          <Eye className="h-5 w-5" />
+                          View
+                        </button>
+                        <button>
+                          <Mail className="h-5 w-5" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

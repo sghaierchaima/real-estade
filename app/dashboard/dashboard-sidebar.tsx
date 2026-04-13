@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import {
   LayoutDashboard,
   Users,
@@ -10,35 +11,89 @@ import {
   GitBranch,
   BarChart3,
   FileText,
+  Building2,
   Settings,
   LogOut,
 } from "lucide-react";
+import { getCurrentUserProfile, UserProfile } from "@/app/lib/auth";
+import { supabase } from "@/app/lib/supabase";
 
-const navItems = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Users", href: "/dashboard/users", icon: Users },
-  { label: "Professionals", href: "/dashboard/professionals", icon: BriefcaseBusiness },
-  { label: "Leads", href: "/dashboard/leads", icon: UserPlus },
-  { label: "Matching", href: "/dashboard/matching", icon: GitBranch },
-  { label: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
-  { label: "Content", href: "/dashboard/content", icon: FileText },
-  { label: "Settings", href: "/dashboard/settings", icon: Settings },
-];
+type NavItem = {
+  label: string;
+  href: string;
+  icon: React.ElementType;
+};
 
 export default function DashboardSidebar() {
   const pathname = usePathname();
+  const router = useRouter();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+
+  useEffect(() => {
+    const loadProfile = async () => {
+      const data = await getCurrentUserProfile();
+      setProfile(data);
+    };
+
+    loadProfile();
+  }, []);
+
+  const navItems = useMemo<NavItem[]>(() => {
+    const items: NavItem[] = [
+      { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+      { label: "Leads", href: "/dashboard/leads", icon: UserPlus },
+      { label: "Matching", href: "/dashboard/matching", icon: GitBranch },
+      { label: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
+      { label: "Content", href: "/dashboard/content", icon: FileText },
+    ];
+
+    if (profile?.role === "professional" || profile?.role === "admin") {
+      items.splice(1,0,{
+        label: "Properties",
+        href: "/dashboard/properties",
+        icon: Building2,
+      });
+    }
+     if (profile?.role === "admin") {
+      items.splice(2,1,{
+        label: "Users",
+        href: "/dashboard/users",
+        icon: Users,
+      });}
+       if (profile?.role === "admin") {
+      items.splice(3,0,{
+        label: "Professionals",
+        href: "/dashboard/professionals",
+        icon: BriefcaseBusiness,
+      });}
+
+    items.push({ label: "Settings", href: "/dashboard/settings", icon: Settings });
+
+    return items;
+  }, [profile]);
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    router.push("/login");
+    router.refresh();
+  };
+
+  const userInitial =
+    profile?.full_name?.trim()?.charAt(0)?.toUpperCase() ||
+    profile?.email?.trim()?.charAt(0)?.toUpperCase() ||
+    "U";
 
   return (
-    <aside className="hidden min-h-screen w-[295px] border-r border-[#E9EDF3] bg-white lg:flex lg:flex-col">
-      <div className="flex h-[76px] items-center border-b border-[#E9EDF3] px-7">
+    <aside className="hidden h-screen w-[295px] border-r border-[#E9EDF3] bg-white lg:flex flex-col">
+      <div className="flex h-[76px] shrink-0 items-center border-b border-[#E9EDF3] px-7">
         <img
-          src="/images/logo.png"
+          src="/logo.jpeg"
           alt="Logo"
           className="h-10 w-auto object-contain"
         />
       </div>
 
-      <div className="flex-1 px-4 py-5">
+      <div className="flex-1 overflow-y-auto px-4 py-5">
         <nav className="space-y-2">
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -62,20 +117,26 @@ export default function DashboardSidebar() {
         </nav>
       </div>
 
-      <div className="border-t border-[#E9EDF3] p-4">
-        <div className="mb-4 flex items-center gap-3 rounded-2xl bg-white p-3">
+      <div className="border-t border-[#E9EDF3] bg-white p-4">
+        <div className="mb-4 flex items-center gap-3 rounded-2xl p-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[linear-gradient(to_bottom_right,#1B365D,#C9A227)] text-[18px] font-semibold text-white shadow-sm">
-            C
+            {userInitial}
           </div>
-          <div>
-            <p className="text-[15px] font-semibold text-[#0F2340]">
-              chaima.sghaier
+
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-semibold text-[#0F2340]">
+              {profile?.full_name || "User"}
             </p>
-            <p className="text-[13px] text-gray-500">Free Tier</p>
+            <p className="truncate text-[13px] text-gray-500">
+              {profile?.role || "Loading..."}
+            </p>
           </div>
         </div>
 
-        <button className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[16px] font-medium text-[#1B365D] transition hover:bg-[#F6F8FB]">
+        <button
+          onClick={handleLogout}
+          className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[16px] font-medium text-[#1B365D] transition hover:bg-[#F6F8FB]"
+        >
           <LogOut className="h-5 w-5" />
           Sign Out
         </button>

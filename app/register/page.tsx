@@ -3,9 +3,19 @@
 import Link from "next/link";
 import Navbar from "../components/layout/navbar";
 import Footer from "../components/layout/footer";
-import { Eye, EyeOff, Lock, Mail, ShieldCheck, User } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  Lock,
+  Mail,
+  ShieldCheck,
+  User,
+  BriefcaseBusiness,
+} from "lucide-react";
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
+
+type UserRole = "buyer" | "professional" | "admin";
 
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -13,39 +23,59 @@ export default function RegisterPage() {
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<UserRole>("buyer");
   const [loading, setLoading] = useState(false);
 
- const handleRegister = async (e: React.FormEvent) => {
-  e.preventDefault();
-  setLoading(true);
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
 
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      emailRedirectTo: "http://localhost:3000/auth/callback",
-      data: {
-        full_name: fullName,
+    const cleanName = fullName.trim();
+    const cleanEmail = email.trim().toLowerCase();
+
+    if (!cleanName || !cleanEmail || !password) {
+      alert("Please fill in all fields.");
+      setLoading(false);
+      return;
+    }
+
+    if (password.length < 6) {
+      alert("Password must contain at least 6 characters.");
+      setLoading(false);
+      return;
+    }
+
+    const { data, error } = await supabase.auth.signUp({
+      email: cleanEmail,
+      password,
+      options: {
+        emailRedirectTo: "http://localhost:3000/auth/callback",
+        data: {
+          full_name: cleanName,
+          role: role,
+        },
       },
-    },
-  });
+    });
 
-  if (error) {
-    alert(error.message);
+    if (error) {
+      alert(error.message);
+      setLoading(false);
+      return;
+    }
+
+    if (!data.user) {
+      alert("Unable to create account. Please try again.");
+      setLoading(false);
+      return;
+    }
+
+    alert("If this email is new, a confirmation email has been sent.");
+    setFullName("");
+    setEmail("");
+    setPassword("");
+    setRole("buyer");
     setLoading(false);
-    return;
-  }
-
-  // Cas fréquent : email déjà existant ou signup non confirmé comme on croit
-  if (!data.user) {
-    alert("Unable to create account. Please try again.");
-    setLoading(false);
-    return;
-  }
-
-  alert("If this email is new, a confirmation email has been sent.");
-  setLoading(false);
-};
+  };
 
   return (
     <main className="min-h-screen bg-[#F8F9FA] text-[#0F2340]">
@@ -65,16 +95,20 @@ export default function RegisterPage() {
 
         <div className="container-page relative">
           <div className="mx-auto max-w-md rounded-[28px] bg-white p-8 shadow-[0_20px_60px_rgba(15,35,64,0.18)]">
-            
-            {/* HEADER */}
             <div className="mb-10 flex items-start gap-5">
               <div className="flex h-28 w-28 items-center justify-center rounded-md bg-[#F8F9FA]">
-                <img src="/images/pfelogo.png" className="h-16" />
+                <img
+                  src="/images/pfelogo.png"
+                  alt="Logo"
+                  className="h-16 w-auto object-contain"
+                />
               </div>
 
               <div className="flex-1">
                 <h1 className="text-5xl font-bold leading-[0.95] text-[#1B365D]">
-                  Create<br />Account
+                  Create
+                  <br />
+                  Account
                 </h1>
 
                 <p className="mt-3 text-[17px] text-gray-500">
@@ -88,10 +122,7 @@ export default function RegisterPage() {
               </div>
             </div>
 
-            {/* FORM */}
             <form onSubmit={handleRegister} className="space-y-6">
-              
-              {/* NAME */}
               <div>
                 <label className="mb-3 block text-[18px] font-medium text-[#1B365D]">
                   Full Name
@@ -99,15 +130,15 @@ export default function RegisterPage() {
                 <div className="relative">
                   <User className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
+                    type="text"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
-                    className="h-14 w-full rounded-2xl border pl-12 pr-4"
+                    className="h-14 w-full rounded-2xl border border-[#E5E7EB] pl-12 pr-4 outline-none transition focus:border-[#1B365D] focus:ring-4 focus:ring-[#1B365D]/10"
                     placeholder="Your full name"
                   />
                 </div>
               </div>
 
-              {/* EMAIL */}
               <div>
                 <label className="mb-3 block text-[18px] font-medium text-[#1B365D]">
                   Email
@@ -115,15 +146,33 @@ export default function RegisterPage() {
                 <div className="relative">
                   <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
                   <input
+                    type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="h-14 w-full rounded-2xl border pl-12 pr-4"
+                    className="h-14 w-full rounded-2xl border border-[#E5E7EB] pl-12 pr-4 outline-none transition focus:border-[#1B365D] focus:ring-4 focus:ring-[#1B365D]/10"
                     placeholder="you@example.com"
                   />
                 </div>
               </div>
 
-              {/* PASSWORD */}
+              <div>
+                <label className="mb-3 block text-[18px] font-medium text-[#1B365D]">
+                  Role
+                </label>
+                <div className="relative">
+                  <BriefcaseBusiness className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                  <select
+                    value={role}
+                    onChange={(e) => setRole(e.target.value as UserRole)}
+                    className="h-14 w-full appearance-none rounded-2xl border border-[#E5E7EB] bg-white pl-12 pr-4 outline-none transition focus:border-[#1B365D] focus:ring-4 focus:ring-[#1B365D]/10"
+                  >
+                    <option value="buyer">Buyer</option>
+                    <option value="professional">Professional</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </div>
+              </div>
+
               <div>
                 <label className="mb-3 block text-[18px] font-medium text-[#1B365D]">
                   Password
@@ -135,31 +184,29 @@ export default function RegisterPage() {
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="h-14 w-full rounded-2xl border pl-12 pr-12"
+                    className="h-14 w-full rounded-2xl border border-[#E5E7EB] pl-12 pr-12 outline-none transition focus:border-[#1B365D] focus:ring-4 focus:ring-[#1B365D]/10"
                     placeholder="Create a password"
                   />
 
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-4 top-1/2 -translate-y-1/2"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500"
                   >
                     {showPassword ? <EyeOff /> : <Eye />}
                   </button>
                 </div>
               </div>
 
-              {/* BUTTON */}
               <button
                 type="submit"
                 disabled={loading}
-                className="h-14 w-full rounded-2xl bg-[#1B365D] text-white text-[20px] font-semibold"
+                className="h-14 w-full rounded-2xl bg-[#1B365D] text-white text-[20px] font-semibold transition hover:bg-[#0F2340] disabled:opacity-60"
               >
                 {loading ? "Creating..." : "Create Account"}
               </button>
             </form>
 
-            {/* LOGIN LINK */}
             <div className="mt-10 text-center">
               <p>
                 Already have an account?{" "}
@@ -169,7 +216,6 @@ export default function RegisterPage() {
               </p>
             </div>
 
-            {/* INFO */}
             <div className="mt-8 flex gap-3 rounded-2xl bg-[#F8F9FA] p-4">
               <ShieldCheck className="text-green-600" />
               <p className="text-sm text-gray-600">
