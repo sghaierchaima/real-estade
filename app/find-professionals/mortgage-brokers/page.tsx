@@ -1,40 +1,373 @@
-import Navbar from "../../components/layout/navbar";
-import Footer from "../../components/layout/footer";
-import { BriefcaseBusiness } from "lucide-react";
+"use client";
+
+import { useEffect, useState } from "react";
+import Navbar from "../../../app/components/layout/navbar";
+import Footer from "../../../app/components/layout/footer";
+import Link from "next/link";
+import { supabase } from "@/app/lib/supabase";
+import {
+  BadgeCheck,
+  Banknote,
+  Calculator,
+  CheckCircle2,
+  ChevronRight,
+  Clock3,
+  Globe2,
+  HandCoins,
+  PhoneCall,
+  ShieldCheck,
+  Star,
+  TrendingUp,
+  Users,
+} from "lucide-react";
+
+type Broker = {
+  id: string;
+  name: string;
+  title: string;
+  company: string;
+  rating: number;
+  reviews: number;
+  experience: string;
+  languages: string;
+  response: string;
+  speciality: string;
+  image: string;
+};
+
+const benefits = [
+  {
+    icon: Calculator,
+    title: "Loan comparison made simple",
+    text: "Compare multiple lenders, rates, and financing structures with expert guidance.",
+  },
+  {
+    icon: Globe2,
+    title: "Support for international buyers",
+    text: "Specialized help for expats and overseas investors buying property in Portugal.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Safer financial decisions",
+    text: "Understand eligibility, hidden costs, and repayment plans before you commit.",
+  },
+  {
+    icon: HandCoins,
+    title: "Better negotiation power",
+    text: "Experienced brokers help you secure stronger loan conditions and smoother approvals.",
+  },
+];
+
+const steps = [
+  "Share your budget, timeline, and financing goals.",
+  "Get matched with trusted mortgage professionals.",
+  "Review loan options, documents, and estimated monthly payments.",
+  "Move forward with the best financing solution for your property.",
+];
 
 export default function MortgageBrokersPage() {
+  const [brokers, setBrokers] = useState<Broker[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const loadBrokers = async () => {
+      setLoading(true);
+
+      const { data, error } = await supabase
+        .from("professional_profiles")
+        .select(`
+          id,
+          professional_type,
+          company_name,
+          bio,
+          languages,
+          rating,
+          reviews_count,
+          clients_count,
+          verification_status,
+          profiles!inner (
+            full_name,
+            email,
+            avatar_url,
+            role
+          )
+        `)
+        .eq("professional_type", "Mortgage Broker")
+        .eq("verification_status", "active");
+
+      if (error) {
+        console.error("LOAD MORTGAGE BROKERS ERROR:", error);
+        setBrokers([]);
+        setLoading(false);
+        return;
+      }
+
+      const formatted: Broker[] = (data ?? []).map((item: any) => ({
+        id: item.id,
+        name: item.profiles?.full_name ?? "Unnamed Broker",
+        title: "Mortgage Broker",
+        company: item.company_name ?? "Independent Broker",
+        rating: Number(item.rating || 0),
+        reviews: Number(item.reviews_count || 0),
+        experience: "Experienced Professional",
+        languages: item.languages?.length ? item.languages.join(", ") : "EN, PT",
+        response: "Fast response",
+        speciality: item.bio ?? "Mortgage support and financing advice.",
+        image:
+          item.profiles?.avatar_url ||
+          "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=900&q=80",
+      }));
+
+      setBrokers(formatted);
+      setLoading(false);
+    };
+
+    loadBrokers();
+  }, []);
+
   return (
     <>
       <Navbar />
 
-      <main className="bg-[#F8F9FA] min-h-screen">
-        <section className="px-[140px] py-[50px]">
-          <div className="mx-auto max-w-[1680px]">
-            {/* HEADER */}
-            <div className="mb-[28px] flex items-center gap-[12px]">
-              <div className="flex h-[48px] w-[48px] items-center justify-center rounded-[16px] bg-[#1B365D] text-white">
-                <BriefcaseBusiness size={22} />
+      <main className="bg-[#F8F9FA] text-[#0F2340]">
+        <section className="relative overflow-hidden border-b border-[#E6EAF0] bg-[linear-gradient(135deg,#F8F9FA_0%,#EEF3F8_45%,#F9F6EE_100%)]">
+          <div className="absolute inset-0 opacity-40">
+            <div className="h-full w-full bg-[radial-gradient(circle_at_top_right,rgba(201,162,39,0.10),transparent_28%),radial-gradient(circle_at_left,rgba(27,54,93,0.08),transparent_30%)]" />
+          </div>
+
+          <div className="relative mx-auto flex max-w-[1440px] flex-col gap-10 px-6 py-16 lg:flex-row lg:items-center lg:justify-between lg:px-10 lg:py-24">
+            <div className="max-w-[720px]">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#D9E0EA] bg-white/80 px-4 py-2 text-sm font-medium text-[#1B365D] backdrop-blur">
+                <BadgeCheck className="h-4 w-4 text-[#C9A227]" />
+                Trusted Mortgage Experts
               </div>
 
+              <h1 className="mt-6 max-w-[760px] text-4xl font-semibold leading-tight tracking-[-0.03em] text-[#0F2340] md:text-5xl lg:text-6xl">
+                Find premium mortgage brokers for your property journey
+              </h1>
+
+              <p className="mt-6 max-w-[650px] text-lg leading-8 text-[#667085]">
+                Connect with experienced mortgage brokers who help buyers,
+                investors, and expats secure the right financing with clarity,
+                speed, and confidence.
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-4">
+                <Link
+                  href="/register"
+                  className="inline-flex h-14 items-center rounded-2xl bg-[#1B365D] px-7 text-base font-semibold text-white shadow-[0_12px_30px_rgba(27,54,93,0.20)] transition hover:bg-[#10284D]"
+                >
+                  Get matched now
+                </Link>
+
+                <Link
+                  href="/tools/mortgage-calculator"
+                  className="inline-flex h-14 items-center rounded-2xl border border-[#D5DDE8] bg-white px-7 text-base font-semibold text-[#1B365D] transition hover:bg-[#F5F8FB]"
+                >
+                  Use mortgage calculator
+                </Link>
+              </div>
+
+              <div className="mt-10 flex flex-wrap gap-6 text-sm text-[#475467]">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-[#C9A227]" />
+                  Verified professionals
+                </div>
+                <div className="flex items-center gap-2">
+                  <Clock3 className="h-4 w-4 text-[#C9A227]" />
+                  Fast response times
+                </div>
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4 text-[#C9A227]" />
+                  Better financing insights
+                </div>
+              </div>
+            </div>
+
+            <div className="w-full max-w-[480px] rounded-[32px] border border-white/70 bg-white/90 p-6 shadow-[0_24px_60px_rgba(15,35,64,0.10)] backdrop-blur">
+              <div className="rounded-[28px] bg-[linear-gradient(180deg,#1B365D_0%,#10284D_100%)] p-6 text-white">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-white/70">Average starting rate</p>
+                    <h2 className="mt-2 text-4xl font-semibold">3.2%</h2>
+                  </div>
+                  <div className="rounded-2xl bg-white/10 p-3">
+                    <Banknote className="h-7 w-7 text-[#F4D77B]" />
+                  </div>
+                </div>
+
+                <div className="mt-8 grid grid-cols-2 gap-4">
+                  <div className="rounded-2xl bg-white/10 p-4">
+                    <p className="text-xs text-white/70">Loan support</p>
+                    <p className="mt-2 text-lg font-semibold">Residential</p>
+                  </div>
+                  <div className="rounded-2xl bg-white/10 p-4">
+                    <p className="text-xs text-white/70">Buyer profile</p>
+                    <p className="mt-2 text-lg font-semibold">Expats & locals</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-6 space-y-4">
+                {[
+                  "Tailored lender comparison",
+                  "Document preparation support",
+                  "Financing advice for foreigners",
+                  "Negotiation of loan conditions",
+                ].map((item) => (
+                  <div
+                    key={item}
+                    className="flex items-center gap-3 rounded-2xl border border-[#E8EDF3] bg-[#FBFCFD] px-4 py-4"
+                  >
+                    <CheckCircle2 className="h-5 w-5 text-[#2E7D32]" />
+                    <span className="text-sm font-medium text-[#344054]">
+                      {item}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-[1440px] px-6 py-16 lg:px-10">
+          <div className="mb-10 flex items-end justify-between gap-6">
+            <div>
+              <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#C9A227]">
+                Why choose a broker
+              </p>
+              <h2 className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-[#0F2340] md:text-4xl">
+                Smarter financing, less stress
+              </h2>
+            </div>
+          </div>
+
+          <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-4">
+            {benefits.map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.title}
+                  className="rounded-[28px] border border-[#E4E7EC] bg-white p-7 shadow-[0_8px_24px_rgba(15,35,64,0.04)] transition hover:-translate-y-1 hover:shadow-[0_16px_34px_rgba(15,35,64,0.08)]"
+                >
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[linear-gradient(135deg,rgba(27,54,93,0.10),rgba(201,162,39,0.16))] text-[#1B365D]">
+                    <Icon className="h-7 w-7" />
+                  </div>
+                  <h3 className="mt-6 text-xl font-semibold text-[#0F2340]">
+                    {item.title}
+                  </h3>
+                  <p className="mt-3 text-[15px] leading-7 text-[#667085]">
+                    {item.text}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-[1440px] px-6 py-6 lg:px-10 lg:py-10">
+          <div className="rounded-[36px] border border-[#E4E7EC] bg-white p-6 shadow-[0_10px_30px_rgba(15,35,64,0.04)] md:p-8 lg:p-10">
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
               <div>
-                <h1 className="text-[36px] font-bold text-[#0F2340]">
-                  Mortgage Brokers
-                </h1>
-
-                <p className="text-[16px] text-[#4B5563]">
-                  45 verified brokers ready to help
+                <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[#C9A227]">
+                  Top mortgage brokers
                 </p>
+                <h2 className="mt-3 text-3xl font-semibold tracking-[-0.02em] text-[#0F2340] md:text-4xl">
+                  Professionals ready to guide your financing
+                </h2>
               </div>
+
+              <Link
+                href="/register"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-[#1B365D]"
+              >
+                View all experts
+                <ChevronRight className="h-4 w-4" />
+              </Link>
             </div>
 
-            {/* CARD */}
-            <div className="rounded-[22px] border border-[#E5E7EB] bg-white px-[40px] py-[60px] shadow-[0_2px_6px_rgba(8,26,51,0.03)]">
-              <div className="flex justify-center text-center">
-                <p className="text-[17px] text-[#4B5563]">
-                  Broker directory coming soon...
-                </p>
+            {loading ? (
+              <div className="mt-10 text-[#667085]">Loading brokers...</div>
+            ) : (
+              <div className="mt-10 grid gap-6 lg:grid-cols-3">
+                {brokers.map((broker) => (
+                  <div
+                    key={broker.id}
+                    className="overflow-hidden rounded-[30px] border border-[#E7EBF1] bg-[#FCFCFD] shadow-[0_10px_26px_rgba(15,35,64,0.04)]"
+                  >
+                    <div className="relative h-[260px] overflow-hidden">
+                      <img
+                        src={broker.image}
+                        alt={broker.name}
+                        className="h-full w-full object-cover"
+                      />
+                      <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/45 to-transparent" />
+                      <div className="absolute left-5 top-5 rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-[#1B365D] backdrop-blur">
+                        {broker.company}
+                      </div>
+                    </div>
+
+                    <div className="p-6">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <h3 className="text-2xl font-semibold text-[#0F2340]">
+                            {broker.name}
+                          </h3>
+                          <p className="mt-2 text-[15px] text-[#667085]">
+                            {broker.title}
+                          </p>
+                        </div>
+
+                        <div className="inline-flex items-center gap-1 rounded-full bg-[#FFF7E2] px-3 py-2 text-sm font-semibold text-[#B78103]">
+                          <Star className="h-4 w-4 fill-current" />
+                          {broker.rating}
+                        </div>
+                      </div>
+
+                      <div className="mt-6 grid grid-cols-2 gap-3">
+                        <div className="rounded-2xl border border-[#E7EBF1] bg-white p-4">
+                          <p className="text-xs text-[#98A2B3]">Reviews</p>
+                          <p className="mt-2 text-base font-semibold text-[#0F2340]">
+                            {broker.reviews}
+                          </p>
+                        </div>
+                        <div className="rounded-2xl border border-[#E7EBF1] bg-white p-4">
+                          <p className="text-xs text-[#98A2B3]">Experience</p>
+                          <p className="mt-2 text-base font-semibold text-[#0F2340]">
+                            {broker.experience}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-5 space-y-3 text-sm text-[#475467]">
+                        <div className="flex items-center gap-2">
+                          <Globe2 className="h-4 w-4 text-[#1B365D]" />
+                          {broker.languages}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Clock3 className="h-4 w-4 text-[#1B365D]" />
+                          Response time: {broker.response}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <ShieldCheck className="h-4 w-4 text-[#1B365D]" />
+                          {broker.speciality}
+                        </div>
+                      </div>
+
+                      <div className="mt-6 flex gap-3">
+                        <button className="inline-flex h-12 flex-1 items-center justify-center rounded-2xl border border-[#D5DDE8] bg-white text-sm font-semibold text-[#1B365D] transition hover:bg-[#F6F8FB]">
+                          View profile
+                        </button>
+                        <button className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#1B365D] text-sm font-semibold text-white transition hover:bg-[#10284D]">
+                          <PhoneCall className="h-4 w-4" />
+                          Contact
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
               </div>
-            </div>
+            )}
           </div>
         </section>
       </main>

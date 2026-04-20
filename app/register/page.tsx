@@ -11,11 +11,13 @@ import {
   ShieldCheck,
   User,
   BriefcaseBusiness,
+  ChevronDown,
 } from "lucide-react";
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
 
-type UserRole = "buyer" | "professional" | "admin";
+type UserRole = "buyer" | "professional";
+type ProfessionalType = "Mortgage Broker" | "Real Estate Agent" | "Lawyer" | "";
 
 export default function RegisterPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -24,6 +26,7 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<UserRole>("buyer");
+  const [professionalType, setProfessionalType] = useState<ProfessionalType>("");
   const [loading, setLoading] = useState(false);
 
   const handleRegister = async (e: React.FormEvent) => {
@@ -45,6 +48,12 @@ export default function RegisterPage() {
       return;
     }
 
+    if (role === "professional" && !professionalType) {
+      alert("Please choose a professional type.");
+      setLoading(false);
+      return;
+    }
+
     const { data, error } = await supabase.auth.signUp({
       email: cleanEmail,
       password,
@@ -52,7 +61,8 @@ export default function RegisterPage() {
         emailRedirectTo: "http://localhost:3000/auth/callback",
         data: {
           full_name: cleanName,
-          role: role,
+          role,
+          professional_type: role === "professional" ? professionalType : null,
         },
       },
     });
@@ -70,10 +80,12 @@ export default function RegisterPage() {
     }
 
     alert("If this email is new, a confirmation email has been sent.");
+
     setFullName("");
     setEmail("");
     setPassword("");
     setRole("buyer");
+    setProfessionalType("");
     setLoading(false);
   };
 
@@ -163,15 +175,46 @@ export default function RegisterPage() {
                   <BriefcaseBusiness className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
                   <select
                     value={role}
-                    onChange={(e) => setRole(e.target.value as UserRole)}
-                    className="h-14 w-full appearance-none rounded-2xl border border-[#E5E7EB] bg-white pl-12 pr-4 outline-none transition focus:border-[#1B365D] focus:ring-4 focus:ring-[#1B365D]/10"
+                    onChange={(e) => {
+                      const newRole = e.target.value as UserRole;
+                      setRole(newRole);
+
+                      if (newRole !== "professional") {
+                        setProfessionalType("");
+                      }
+                    }}
+                    className="h-14 w-full appearance-none rounded-2xl border border-[#E5E7EB] bg-white pl-12 pr-12 outline-none transition focus:border-[#1B365D] focus:ring-4 focus:ring-[#1B365D]/10"
                   >
                     <option value="buyer">Buyer</option>
                     <option value="professional">Professional</option>
-                    <option value="admin">Admin</option>
                   </select>
+                  <ChevronDown className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-gray-400" />
                 </div>
               </div>
+
+              {role === "professional" && (
+                <div>
+                  <label className="mb-3 block text-[18px] font-medium text-[#1B365D]">
+                    Professional Type
+                  </label>
+                  <div className="relative">
+                    <BriefcaseBusiness className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <select
+                      value={professionalType}
+                      onChange={(e) =>
+                        setProfessionalType(e.target.value as ProfessionalType)
+                      }
+                      className="h-14 w-full appearance-none rounded-2xl border border-[#E5E7EB] bg-white pl-12 pr-12 outline-none transition focus:border-[#1B365D] focus:ring-4 focus:ring-[#1B365D]/10"
+                    >
+                      <option value="">Choose your specialty</option>
+                      <option value="Mortgage Broker">Mortgage Broker</option>
+                      <option value="Real Estate Agent">Real Estate Agent</option>
+                      <option value="Lawyer">Lawyer</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                  </div>
+                </div>
+              )}
 
               <div>
                 <label className="mb-3 block text-[18px] font-medium text-[#1B365D]">
@@ -201,7 +244,7 @@ export default function RegisterPage() {
               <button
                 type="submit"
                 disabled={loading}
-                className="h-14 w-full rounded-2xl bg-[#1B365D] text-white text-[20px] font-semibold transition hover:bg-[#0F2340] disabled:opacity-60"
+                className="h-14 w-full rounded-2xl bg-[#1B365D] text-[20px] font-semibold text-white transition hover:bg-[#0F2340] disabled:opacity-60"
               >
                 {loading ? "Creating..." : "Create Account"}
               </button>

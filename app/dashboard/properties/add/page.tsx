@@ -1,8 +1,8 @@
 "use client";
-
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { canManageOwnProperties } from "@/app/lib/access";
 import {
   ArrowLeft,
   Home,
@@ -113,10 +113,12 @@ export default function AddPropertyPage() {
         return;
       }
 
-      if (profile.role !== "professional" && profile.role !== "admin") {
-        router.replace("/acces-denied");
-        return;
-      }
+     const allowed = await canManageOwnProperties(profile.id, profile.role);
+
+if (!allowed) {
+  router.replace("/acces-denied");
+  return;
+}
 
       setCheckingAccess(false);
     };
@@ -242,11 +244,13 @@ export default function AddPropertyPage() {
         return;
       }
 
-      if (profile.role !== "professional" && profile.role !== "admin") {
-        setSaving(false);
-        router.replace("/access-denied");
-        return;
-      }
+      const allowed = await canManageOwnProperties(profile.id, profile.role);
+
+if (!allowed) {
+  setSaving(false);
+  router.replace("/acces-denied");
+  return;
+}
 
       const finalLocation =
         formData.location ||

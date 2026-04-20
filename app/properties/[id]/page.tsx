@@ -14,7 +14,6 @@ import {
   CheckCircle,
   ChevronLeft,
   ChevronRight,
-  Eye,
   FileText,
   Heart,
   Home,
@@ -28,6 +27,7 @@ import {
   ShoppingBag,
   Trees,
   School,
+  BarChart3,
 } from "lucide-react";
 import { supabase } from "@/app/lib/supabase";
 
@@ -56,6 +56,7 @@ type PropertyDetail = {
   title: string;
   location: string;
   city: string;
+  rawPrice: number;
   price: string;
   pricePerSqm: string;
   beds: number;
@@ -151,8 +152,10 @@ function mapPropertyToDetail(row: PropertyRow): PropertyDetail {
     title: row.title || "Untitled Property",
     location,
     city,
+    rawPrice: price,
     price: formatCompactPrice(price),
-    pricePerSqm: area > 0 ? `€${Math.round(price / area).toLocaleString()}/m²` : "N/A",
+    pricePerSqm:
+      area > 0 ? `€${Math.round(price / area).toLocaleString()}/m²` : "N/A",
     beds: Number(row.bedrooms || 0),
     baths: Number(row.bathrooms || 0),
     area,
@@ -178,7 +181,11 @@ function mapPropertyToDetail(row: PropertyRow): PropertyDetail {
       { name: "Metro Station", distance: "5 min walk", icon: "metro" },
       { name: "Supermarket", distance: "3 min walk", icon: "shop" },
       { name: "Public Garden", distance: "7 min walk", icon: "park" },
-      { name: "International School", distance: "12 min drive", icon: "school" },
+      {
+        name: "International School",
+        distance: "12 min drive",
+        icon: "school",
+      },
     ],
     financials: {
       propertyPrice: formatFullPrice(price),
@@ -207,7 +214,9 @@ export default function PropertyDetailsPage() {
   const propertyId = params.id as string;
 
   const [property, setProperty] = useState<PropertyDetail | null>(null);
-  const [similarProperties, setSimilarProperties] = useState<SimilarProperty[]>([]);
+  const [similarProperties, setSimilarProperties] = useState<SimilarProperty[]>(
+    []
+  );
   const [loading, setLoading] = useState(true);
 
   const [currentImage, setCurrentImage] = useState(0);
@@ -244,7 +253,9 @@ export default function PropertyDetailsPage() {
         .limit(3);
 
       if (!similarError && similarData) {
-        setSimilarProperties((similarData as PropertyRow[]).map(mapSimilarProperty));
+        setSimilarProperties(
+          (similarData as PropertyRow[]).map(mapSimilarProperty)
+        );
       } else {
         setSimilarProperties([]);
       }
@@ -301,7 +312,9 @@ export default function PropertyDetailsPage() {
         return (
           <div className="space-y-6">
             <div>
-              <h3 className="mb-3 text-xl font-semibold text-gray-900">Description</h3>
+              <h3 className="mb-3 text-xl font-semibold text-gray-900">
+                Description
+              </h3>
               <p className="leading-8 text-gray-700">{property.description}</p>
             </div>
 
@@ -317,7 +330,9 @@ export default function PropertyDetailsPage() {
       case "features":
         return (
           <div>
-            <h3 className="mb-4 text-xl font-semibold text-gray-900">Property Features</h3>
+            <h3 className="mb-4 text-xl font-semibold text-gray-900">
+              Property Features
+            </h3>
             <div className="grid gap-3 sm:grid-cols-2">
               {property.features.map((feature) => (
                 <div key={feature} className="flex items-center gap-3">
@@ -333,7 +348,9 @@ export default function PropertyDetailsPage() {
         return (
           <div className="space-y-6">
             <div>
-              <h3 className="mb-4 text-xl font-semibold text-gray-900">Nearby Amenities</h3>
+              <h3 className="mb-4 text-xl font-semibold text-gray-900">
+                Nearby Amenities
+              </h3>
               <div className="space-y-3">
                 {property.amenities.map((amenity) => (
                   <div
@@ -344,7 +361,9 @@ export default function PropertyDetailsPage() {
                       <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#1B365D] text-white">
                         {currentAmenityIcon(amenity.icon)}
                       </div>
-                      <span className="font-medium text-gray-900">{amenity.name}</span>
+                      <span className="font-medium text-gray-900">
+                        {amenity.name}
+                      </span>
                     </div>
                     <span className="text-gray-600">{amenity.distance}</span>
                   </div>
@@ -355,7 +374,9 @@ export default function PropertyDetailsPage() {
             <div className="flex h-96 items-center justify-center rounded-lg bg-gray-200 text-center">
               <div>
                 <MapPin className="mx-auto mb-3 h-12 w-12 text-gray-400" />
-                <p className="font-medium text-gray-700">Interactive Map Placeholder</p>
+                <p className="font-medium text-gray-700">
+                  Interactive Map Placeholder
+                </p>
                 <p className="mt-1 text-sm text-gray-500">
                   Property location and nearby amenities would appear here
                 </p>
@@ -368,14 +389,27 @@ export default function PropertyDetailsPage() {
         return (
           <div className="space-y-6">
             <div className="rounded-xl border border-gray-200 bg-white p-6">
-              <h3 className="mb-4 text-xl font-semibold text-gray-900">Cost Breakdown</h3>
+              <h3 className="mb-4 text-xl font-semibold text-gray-900">
+                Cost Breakdown
+              </h3>
 
               <div className="space-y-4">
-                <CostRow label="Property Price" value={property.financials.propertyPrice} />
-                <CostRow label="Taxes & Duties" value={property.financials.taxes} />
-                <CostRow label="Legal & Notary Fees" value={property.financials.fees} />
+                <CostRow
+                  label="Property Price"
+                  value={property.financials.propertyPrice}
+                />
+                <CostRow
+                  label="Taxes & Duties"
+                  value={property.financials.taxes}
+                />
+                <CostRow
+                  label="Legal & Notary Fees"
+                  value={property.financials.fees}
+                />
                 <div className="flex items-center justify-between border-t border-gray-200 pt-4">
-                  <span className="text-lg font-semibold text-gray-900">Total Estimated Cost</span>
+                  <span className="text-lg font-semibold text-gray-900">
+                    Total Estimated Cost
+                  </span>
                   <span className="text-2xl font-bold text-[#1B365D]">
                     {property.financials.totalCost}
                   </span>
@@ -384,12 +418,18 @@ export default function PropertyDetailsPage() {
             </div>
 
             <div className="rounded-xl bg-gradient-to-br from-[#1B365D] to-[#0F2340] p-6 text-white">
-              <h3 className="mb-2 text-xl font-semibold">Mortgage Estimate</h3>
-              <div className="mb-2 text-5xl font-bold">{property.financials.mortgageEstimate}</div>
-              <p className="mb-6 text-gray-300">{property.financials.mortgageDetails}</p>
+              <h3 className="mb-2 text-xl font-semibold">
+                Mortgage Estimate
+              </h3>
+              <div className="mb-2 text-5xl font-bold">
+                {property.financials.mortgageEstimate}
+              </div>
+              <p className="mb-6 text-gray-300">
+                {property.financials.mortgageDetails}
+              </p>
 
               <Link
-                href="/tools/mortgage-calculator"
+                href={`/tools/mortgage-calculator?price=${property.rawPrice}`}
                 className="inline-flex items-center gap-2 rounded-lg bg-[#C9A227] px-6 py-3 font-medium text-white transition hover:bg-[#F9A825]"
               >
                 <Calculator className="h-5 w-5" />
@@ -418,8 +458,12 @@ export default function PropertyDetailsPage() {
       <main className="min-h-screen bg-[#F8F9FA] text-[#0F2340]">
         <Navbar />
         <div className="container-page py-20 text-center">
-          <h2 className="mb-3 text-2xl font-bold text-gray-900">Property not found</h2>
-          <p className="mb-6 text-gray-600">The property you are looking for does not exist.</p>
+          <h2 className="mb-3 text-2xl font-bold text-gray-900">
+            Property not found
+          </h2>
+          <p className="mb-6 text-gray-600">
+            The property you are looking for does not exist.
+          </p>
           <Link
             href="/properties"
             className="inline-flex items-center gap-2 rounded-lg bg-[#1B365D] px-5 py-3 font-medium text-white"
@@ -472,7 +516,9 @@ export default function PropertyDetailsPage() {
               key={index}
               onClick={() => setCurrentImage(index)}
               className={`h-2 rounded-full transition-all ${
-                currentImage === index ? "w-8 bg-white" : "w-2 bg-white/50 hover:bg-white/75"
+                currentImage === index
+                  ? "w-8 bg-white"
+                  : "w-2 bg-white/50 hover:bg-white/75"
               }`}
             />
           ))}
@@ -534,16 +580,32 @@ export default function PropertyDetailsPage() {
               </div>
 
               <div className="text-left lg:text-right">
-                <div className="mb-1 text-4xl font-bold text-[#1B365D]">{property.price}</div>
-                <div className="text-sm text-gray-500">{property.pricePerSqm}</div>
+                <div className="mb-1 text-4xl font-bold text-[#1B365D]">
+                  {property.price}
+                </div>
+                <div className="text-sm text-gray-500">
+                  {property.pricePerSqm}
+                </div>
               </div>
             </div>
 
             <div className="flex flex-wrap gap-6 border-y border-gray-200 py-4">
-              <QuickStat icon={<BedDouble className="h-5 w-5 text-gray-400" />} text={`${property.beds} Bedrooms`} />
-              <QuickStat icon={<Bath className="h-5 w-5 text-gray-400" />} text={`${property.baths} Bathrooms`} />
-              <QuickStat icon={<Maximize className="h-5 w-5 text-gray-400" />} text={`${property.area}m²`} />
-              <QuickStat icon={<Home className="h-5 w-5 text-gray-400" />} text={property.type} />
+              <QuickStat
+                icon={<BedDouble className="h-5 w-5 text-gray-400" />}
+                text={`${property.beds} Bedrooms`}
+              />
+              <QuickStat
+                icon={<Bath className="h-5 w-5 text-gray-400" />}
+                text={`${property.baths} Bathrooms`}
+              />
+              <QuickStat
+                icon={<Maximize className="h-5 w-5 text-gray-400" />}
+                text={`${property.area}m²`}
+              />
+              <QuickStat
+                icon={<Home className="h-5 w-5 text-gray-400" />}
+                text={property.type}
+              />
             </div>
 
             <div className="overflow-hidden rounded-xl bg-white">
@@ -575,7 +637,9 @@ export default function PropertyDetailsPage() {
 
             <section className="mt-16">
               <div className="mb-8 flex items-center justify-between">
-                <h2 className="text-3xl font-bold text-gray-900">Similar Properties</h2>
+                <h2 className="text-3xl font-bold text-gray-900">
+                  Similar Properties
+                </h2>
                 <Link
                   href="/properties"
                   className="inline-flex items-center gap-2 rounded-lg border border-gray-200 px-4 py-2 font-medium text-[#1B365D] transition hover:bg-gray-50"
@@ -600,12 +664,16 @@ export default function PropertyDetailsPage() {
                       }}
                     />
                     <div className="p-4">
-                      <h3 className="mb-2 text-lg font-semibold text-gray-900">{item.title}</h3>
+                      <h3 className="mb-2 text-lg font-semibold text-gray-900">
+                        {item.title}
+                      </h3>
                       <div className="mb-3 flex items-center gap-1 text-sm text-gray-600">
                         <MapPin className="h-4 w-4" />
                         {item.location}
                       </div>
-                      <div className="text-2xl font-bold text-[#1B365D]">{item.price}</div>
+                      <div className="text-2xl font-bold text-[#1B365D]">
+                        {item.price}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -638,14 +706,19 @@ export default function PropertyDetailsPage() {
 
               <div className="mb-6 space-y-4 border-t border-gray-200 pt-6">
                 <SidebarToolLink
-                  href="/tools/mortgage-calculator"
+                  href={`/tools/mortgage-calculator?price=${property.rawPrice}`}
                   icon={<Calculator className="h-5 w-5 text-[#1B365D]" />}
                   label="Mortgage Calculator"
                 />
                 <SidebarToolLink
-                  href="/tools/true-cost-calculator"
+                  href={`/tools/true-cost-calculator?price=${property.rawPrice}&propertyId=${property.id}`}
                   icon={<Calculator className="h-5 w-5 text-[#1B365D]" />}
                   label="True Cost Calculator"
+                />
+                <SidebarToolLink
+                  href={`/tools/property-valuation?propertyId=${property.id}&askingPrice=${property.rawPrice}`}
+                  icon={<BarChart3 className="h-5 w-5 text-[#1B365D]" />}
+                  label="Property Valuation"
                 />
                 <SidebarToolLink
                   href="/properties"
@@ -661,8 +734,9 @@ export default function PropertyDetailsPage() {
                     Golden Visa Eligible
                   </strong>
                   <p className="text-sm leading-6 text-gray-700">
-                    This property qualifies for Portugal&apos;s Golden Visa program and may be
-                    suitable for residency-by-investment buyers.
+                    This property qualifies for Portugal&apos;s Golden Visa
+                    program and may be suitable for residency-by-investment
+                    buyers.
                   </p>
                 </div>
               </div>

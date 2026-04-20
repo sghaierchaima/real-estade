@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { canManageOwnProperties, canViewProperties } from "../../lib/access";
 import {
   Bath,
   BedDouble,
@@ -119,42 +120,55 @@ export default function DashboardPropertiesPage() {
     loadPage();
   }, []);
 
-  const loadPage = async () => {
-    setLoading(true);
+  const [canManage, setCanManage] = useState(false);
 
-    const currentProfile = await getCurrentUserProfile();
+const loadPage = async () => {
+  setLoading(true);
 
-    if (!currentProfile) {
-      router.push("/login");
-      return;
-    }
+  const currentProfile = await getCurrentUserProfile();
 
-    if (currentProfile.role !== "professional" && currentProfile.role !== "admin") {
-      router.push("/dashboard");
-      return;
-    }
+  if (!currentProfile) {
+    router.push("/login");
+    return;
+  }
 
-    setProfile(currentProfile);
+  const allowedToView = await canViewProperties(
+    currentProfile.id,
+    currentProfile.role
+  );
 
-    let query = supabase.from("properties").select("*").order("created_at", {
-      ascending: false,
-    });
+  if (!allowedToView) {
+    router.push("/acces-denied");
+    return;
+  }
 
-    if (currentProfile.role === "professional") {
-      query = query.eq("professional_id", currentProfile.id);
-    }
+  const allowedToManage = await canManageOwnProperties(
+    currentProfile.id,
+    currentProfile.role
+  );
 
-    const { data, error } = await query;
+  setProfile(currentProfile);
+  setCanManage(allowedToManage);
 
-    if (error) {
-      console.error("LOAD PROPERTIES ERROR:", error);
-      setProperties([]);
-    } else {
-      setProperties((data ?? []) as Property[]);
-    }
+  let query = supabase.from("properties").select("*").order("created_at", {
+    ascending: false,
+  });
 
-    setLoading(false);
-  };
+  if (currentProfile.role === "professional") {
+    query = query.eq("professional_id", currentProfile.id);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    console.error("LOAD PROPERTIES ERROR:", error);
+    setProperties([]);
+  } else {
+    setProperties((data ?? []) as Property[]);
+  }
+
+  setLoading(false);
+};
 
   const propertyTypes = useMemo(() => {
     return Array.from(
@@ -295,13 +309,14 @@ export default function DashboardPropertiesPage() {
             <Upload className="h-4 w-4" />
             Import
           </button>
-
+          {canManage && (
           <Link href="/dashboard/properties/add">
             <button className="inline-flex h-12 items-center gap-2 rounded-[18px] bg-[#163B73] px-6 text-[16px] font-semibold text-white shadow-[0_10px_24px_rgba(22,59,115,0.22)] transition hover:bg-[#102F5C]">
               <Plus className="h-4 w-4" />
               Add Property
             </button>
           </Link>
+          )}
         </div>
       </div>
 
@@ -504,7 +519,7 @@ export default function DashboardPropertiesPage() {
                       <Eye className="h-4 w-4" />
                       View
                     </button>
-
+                    {canManage && (
                     <button
                       onClick={() => router.push(`/dashboard/properties/${property.id}/edit`)}
                       className="inline-flex h-12 items-center gap-2 rounded-[16px] bg-white px-5 text-[15px] font-semibold text-[#101828] shadow-lg transition hover:bg-[#F9FAFB]"
@@ -512,6 +527,7 @@ export default function DashboardPropertiesPage() {
                       <Edit className="h-4 w-4" />
                       Edit
                     </button>
+)}
                   </div>
                 </div>
 
@@ -570,6 +586,7 @@ export default function DashboardPropertiesPage() {
                   </div>
 
                   <div className="mt-5 flex items-center gap-3">
+                    {canManage && (
                     <button
                       onClick={() => router.push(`/dashboard/properties/${property.id}/edit`)}
                       className="inline-flex h-12 flex-1 items-center justify-center gap-2 rounded-[16px] bg-[#163B73] px-5 text-[15px] font-semibold text-white shadow-[0_10px_24px_rgba(22,59,115,0.22)] transition hover:bg-[#102F5C]"
@@ -577,13 +594,15 @@ export default function DashboardPropertiesPage() {
                       <Edit className="h-4 w-4" />
                       Edit
                     </button>
-
+                    )}
+                    {canManage && (
                     <button
                       onClick={() => handleDelete(property.id)}
                       className="inline-flex h-12 w-12 items-center justify-center rounded-[16px] border border-[#FECACA] bg-[#FEF2F2] text-[#EF4444] transition hover:bg-[#FEE4E2]"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -725,7 +744,8 @@ export default function DashboardPropertiesPage() {
                           >
                             <Eye className="h-4 w-4" />
                           </button>
-
+                          {canManage && (
+                            <>
                           <button
                             onClick={() =>
                               router.push(`/dashboard/properties/${property.id}/edit`)
@@ -735,7 +755,7 @@ export default function DashboardPropertiesPage() {
                           >
                             <Edit className="h-4 w-4" />
                           </button>
-
+                          
                           <button
                             onClick={() => handleDelete(property.id)}
                             className="rounded-[12px] border border-[#FECACA] bg-[#FEF2F2] p-2.5 text-[#EF4444] transition hover:bg-[#FEE4E2]"
@@ -743,7 +763,10 @@ export default function DashboardPropertiesPage() {
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
+                         </>
+                          )}              
                         </div>
+                         
                       </td>
                     </tr>
                   ))}

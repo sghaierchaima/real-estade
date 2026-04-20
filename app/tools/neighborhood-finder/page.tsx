@@ -1,5 +1,9 @@
-import Navbar from "../../components/layout/navbar";
-import Footer from "../../components/layout/footer";
+"use client";
+
+import { useState } from "react";
+import { supabase } from "@/app/lib/supabase";
+import Navbar from "../../../app/components/layout/navbar";
+import Footer from "../../../app/components/layout/footer";
 import {
   MapPin,
   School,
@@ -8,6 +12,7 @@ import {
   Coffee,
   Star,
   TrendingUp,
+  Save,
 } from "lucide-react";
 
 type Neighborhood = {
@@ -113,7 +118,17 @@ function ScoreItem({
   );
 }
 
-function NeighborhoodCard({ item }: { item: Neighborhood }) {
+function NeighborhoodCard({
+  item,
+  onSave,
+  savingName,
+}: {
+  item: Neighborhood;
+  onSave: (item: Neighborhood) => Promise<void>;
+  savingName: string | null;
+}) {
+  const isSaving = savingName === item.name;
+
   return (
     <div
       className="
@@ -125,8 +140,6 @@ function NeighborhoodCard({ item }: { item: Neighborhood }) {
       "
     >
       <div className="grid gap-[28px] lg:grid-cols-[1.45fr_0.55fr_0.85fr]">
-        
-        {/* LEFT */}
         <div>
           <h2 className="mb-[10px] text-[28px] font-bold tracking-[-0.02em] text-[#0F2340]">
             {item.name}
@@ -148,14 +161,29 @@ function NeighborhoodCard({ item }: { item: Neighborhood }) {
           </div>
 
           <div className="grid grid-cols-2 gap-y-[26px] md:grid-cols-4">
-            <ScoreItem icon={<School size={20} />} label="Schools" value={item.scores.schools} />
-            <ScoreItem icon={<TramFront size={20} />} label="Transport" value={item.scores.transport} />
-            <ScoreItem icon={<ShoppingCart size={20} />} label="Amenities" value={item.scores.amenities} />
-            <ScoreItem icon={<Coffee size={20} />} label="Safety" value={item.scores.safety} />
+            <ScoreItem
+              icon={<School size={20} />}
+              label="Schools"
+              value={item.scores.schools}
+            />
+            <ScoreItem
+              icon={<TramFront size={20} />}
+              label="Transport"
+              value={item.scores.transport}
+            />
+            <ScoreItem
+              icon={<ShoppingCart size={20} />}
+              label="Amenities"
+              value={item.scores.amenities}
+            />
+            <ScoreItem
+              icon={<Coffee size={20} />}
+              label="Safety"
+              value={item.scores.safety}
+            />
           </div>
         </div>
 
-        {/* MIDDLE */}
         <div className="flex flex-col items-start lg:items-center">
           <p className="mb-[6px] text-[15px] text-[#4B5563]">Avg Price</p>
 
@@ -173,19 +201,87 @@ function NeighborhoodCard({ item }: { item: Neighborhood }) {
           </div>
         </div>
 
-        {/* RIGHT */}
         <div className="flex flex-col justify-between gap-[18px]">
           <div className="h-[150px] rounded-[18px] bg-[#DDE2E8]" />
 
-          <button className="rounded-[16px] bg-[#1B365D] px-[24px] py-[13px] text-[16px] font-semibold text-white transition hover:bg-[#10284d]">
-            View Details
-          </button>
+          <div className="flex flex-col gap-[12px]">
+            <button className="rounded-[16px] bg-[#1B365D] px-[24px] py-[13px] text-[16px] font-semibold text-white transition hover:bg-[#10284d]">
+              View Details
+            </button>
+
+            <button
+              onClick={() => onSave(item)}
+              disabled={isSaving}
+              className="inline-flex items-center justify-center gap-2 rounded-[16px] border border-[#D9E0E7] bg-white px-[24px] py-[13px] text-[16px] font-semibold text-[#1B365D] transition hover:bg-[#F8F9FA] disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              <Save size={16} />
+              {isSaving ? "Saving..." : "Save Result"}
+            </button>
+          </div>
         </div>
       </div>
     </div>
   );
 }
+
 export default function NeighborhoodFinderPage() {
+  const [savingName, setSavingName] = useState<string | null>(null);
+
+  async function handleSaveNeighborhood(item: Neighborhood) {
+    try {
+      setSavingName(item.name);
+
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (userError) {
+        alert(userError.message);
+        return;
+      }
+
+      if (!user) {
+        alert("Vous devez vous connecter pour sauvegarder ce résultat.");
+        return;
+      }
+
+      const inputData = {
+        selectedNeighborhood: item.name,
+      };
+
+      const resultData = {
+        name: item.name,
+        description: item.description,
+        tags: item.tags,
+        avgPrice: item.avgPrice,
+        pricePerSqm: item.pricePerSqm,
+        growth: item.growth,
+        scores: item.scores,
+      };
+
+      const { error } = await supabase.from("tool_results").insert({
+        user_id: user.id,
+        tool_type: "neighborhood_finder",
+        title: `Neighborhood Finder - ${item.name}`,
+        input_data: inputData,
+        result_data: resultData,
+      });
+
+      if (error) {
+        alert(error.message);
+        return;
+      }
+
+      alert("Quartier sauvegardé avec succès.");
+    } catch (error) {
+      console.error("Erreur lors de la sauvegarde :", error);
+      alert("Une erreur est survenue lors de la sauvegarde.");
+    } finally {
+      setSavingName(null);
+    }
+  }
+
   return (
     <>
       <Navbar />
@@ -193,7 +289,6 @@ export default function NeighborhoodFinderPage() {
       <main className="bg-[#F8F9FA]">
         <section className="px-[140px] py-[56px]">
           <div className="mx-auto max-w-[1680px]">
-            {/* HERO */}
             <div className="mb-[34px] flex items-center gap-[14px]">
               <div className="flex h-[52px] w-[52px] items-center justify-center rounded-[16px] bg-[#E5A623] text-white">
                 <MapPin size={24} strokeWidth={2.2} />
@@ -209,10 +304,14 @@ export default function NeighborhoodFinderPage() {
               </div>
             </div>
 
-            {/* LIST */}
             <div className="space-y-[30px]">
               {neighborhoods.map((item) => (
-                <NeighborhoodCard key={item.name} item={item} />
+                <NeighborhoodCard
+                  key={item.name}
+                  item={item}
+                  onSave={handleSaveNeighborhood}
+                  savingName={savingName}
+                />
               ))}
             </div>
           </div>

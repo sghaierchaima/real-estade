@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { canManageOwnProperties } from "../../../../lib/access";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -180,62 +181,69 @@ export default function EditPropertyPage() {
   };
 
   useEffect(() => {
-    const loadProperty = async () => {
-      const profile = await getCurrentUserProfile();
+  const loadProperty = async () => {
+    const profile = await getCurrentUserProfile();
 
-      if (!profile) {
-        router.push("/login");
-        return;
-      }
+    if (!profile) {
+      router.push("/login");
+      return;
+    }
 
-      if (profile.role !== "professional" && profile.role !== "admin") {
-        router.push("/dashboard");
-        return;
-      }
+    const allowed = await canManageOwnProperties(profile.id, profile.role);
 
-      const { data, error } = await supabase
-        .from("properties")
-        .select("*")
-        .eq("id", propertyId)
-        .single();
+    if (!allowed) {
+      router.push("/access-denied");
+      return;
+    }
 
-      if (error || !data) {
-        router.push("/dashboard/properties");
-        return;
-      }
+    const { data, error } = await supabase
+      .from("properties")
+      .select("*")
+      .eq("id", propertyId)
+      .single();
 
-      const locationValue = data.location ?? "";
-      const locationParts = locationValue.includes(",")
-        ? locationValue.split(",").map((item: string) => item.trim())
-        : [locationValue];
+    if (error || !data) {
+      router.push("/dashboard/properties");
+      return;
+    }
 
-      setFormData({
-        title: data.title ?? "",
-        description: data.description ?? "",
-        location: locationValue,
-        city: locationParts[0] ?? "",
-        region: locationParts[1] ?? "",
-        address: "",
-        postal_code: "",
-        price: String(data.price ?? ""),
-        property_type: data.property_type ?? "Villa",
-        status: (data.status ?? "draft") as StatusType,
-        featured: Boolean(data.featured),
-        bedrooms: String(data.bedrooms ?? "0"),
-        bathrooms: String(data.bathrooms ?? "0"),
-        area: String(data.area ?? "0"),
-        land_area: String(data.land_area ?? ""),
-        construction_year: String(data.construction_year ?? ""),
-        equipments: data.equipments ?? [],
-        image_urls: data.image_urls ?? [],
-      });
+    // important: professional can edit only their own property
+    if (data.professional_id !== profile.id) {
+      router.push("/access-denied");
+      return;
+    }
 
-      setLoading(false);
-    };
+    const locationValue = data.location ?? "";
+    const locationParts = locationValue.includes(",")
+      ? locationValue.split(",").map((item: string) => item.trim())
+      : [locationValue];
 
-    loadProperty();
-  }, [propertyId, router]);
+    setFormData({
+      title: data.title ?? "",
+      description: data.description ?? "",
+      location: locationValue,
+      city: locationParts[0] ?? "",
+      region: locationParts[1] ?? "",
+      address: "",
+      postal_code: "",
+      price: String(data.price ?? ""),
+      property_type: data.property_type ?? "Villa",
+      status: (data.status ?? "draft") as StatusType,
+      featured: Boolean(data.featured),
+      bedrooms: String(data.bedrooms ?? "0"),
+      bathrooms: String(data.bathrooms ?? "0"),
+      area: String(data.area ?? "0"),
+      land_area: String(data.land_area ?? ""),
+      construction_year: String(data.construction_year ?? ""),
+      equipments: data.equipments ?? [],
+      image_urls: data.image_urls ?? [],
+    });
 
+    setLoading(false);
+  };
+
+  loadProperty();
+}, [propertyId, router]);
   const uploadImages = async (files: File[]) => {
     if (!files.length) return [];
 
@@ -270,54 +278,88 @@ export default function EditPropertyPage() {
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaving(true);
+  e.preventDefault();
+  setSaving(true);
 
-    try {
-      const finalLocation =
-        formData.location ||
-        [formData.city, formData.region].filter(Boolean).join(", ");
+  try {
+    const profile = await getCurrentUserProfile();
 
-      const uploadedImageUrls = await uploadImages(newPhotos);
-      const finalImageUrls = [...formData.image_urls, ...uploadedImageUrls];
-
-      const { error } = await supabase
-        .from("properties")
-        .update({
-          title: formData.title,
-          description: formData.description,
-          location: finalLocation,
-          price: Number(formData.price || 0),
-          property_type: formData.property_type,
-          status: formData.status,
-          featured: formData.featured,
-          bedrooms: Number(formData.bedrooms || 0),
-          bathrooms: Number(formData.bathrooms || 0),
-          area: Number(formData.area || 0),
-          land_area: formData.land_area ? Number(formData.land_area) : 0,
-          construction_year: formData.construction_year
-            ? Number(formData.construction_year)
-            : 0,
-          equipments: formData.equipments,
-          image_urls: finalImageUrls,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", propertyId);
-
+    if (!profile) {
       setSaving(false);
-
-      if (error) {
-        alert(error.message);
-        return;
-      }
-
-      alert("Property updated successfully.");
-      router.push("/dashboard/properties");
-    } catch (error) {
-      setSaving(false);
-      alert(error instanceof Error ? error.message : "Image upload failed.");
+      router.replace("/login");
+      return;
     }
-  };
+
+    const allowed = await canManageOwnProperties(profile.id, profile.role);
+
+    if (!allowed) {
+      setSaving(false);
+      router.replace("/access-denied");
+      return;
+    }
+
+    const { data: existingProperty, error: existingError } = await supabase
+      .from("properties")
+      .select("professional_id")
+      .eq("id", propertyId)
+      .single();
+
+    if (existingError || !existingProperty) {
+      setSaving(false);
+      router.replace("/dashboard/properties");
+      return;
+    }
+
+    if (existingProperty.professional_id !== profile.id) {
+      setSaving(false);
+      router.replace("/access-denied");
+      return;
+    }
+
+    const finalLocation =
+      formData.location ||
+      [formData.city, formData.region].filter(Boolean).join(", ");
+
+    const uploadedImageUrls = await uploadImages(newPhotos);
+    const finalImageUrls = [...formData.image_urls, ...uploadedImageUrls];
+
+    const { error } = await supabase
+      .from("properties")
+      .update({
+        title: formData.title,
+        description: formData.description,
+        location: finalLocation,
+        price: Number(formData.price || 0),
+        property_type: formData.property_type,
+        status: formData.status,
+        featured: formData.featured,
+        bedrooms: Number(formData.bedrooms || 0),
+        bathrooms: Number(formData.bathrooms || 0),
+        area: Number(formData.area || 0),
+        land_area: formData.land_area ? Number(formData.land_area) : 0,
+        construction_year: formData.construction_year
+          ? Number(formData.construction_year)
+          : 0,
+        equipments: formData.equipments,
+        image_urls: finalImageUrls,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", propertyId);
+
+    setSaving(false);
+
+    if (error) {
+      alert(error.message);
+      return;
+    }
+
+    alert("Property updated successfully.");
+    router.push("/dashboard/properties");
+  } catch (error) {
+    setSaving(false);
+    alert(error instanceof Error ? error.message : "Image upload failed.");
+  }
+};
 
   const summary = useMemo(() => {
     return {

@@ -8,23 +8,25 @@ import { supabase } from "@/app/lib/supabase";
 
 type ProfessionalProfileRow = {
   id: string;
-  full_name: string | null;
-  email: string | null;
-  role: "buyer" | "professional" | "admin";
-  created_at?: string | null;
-
-  phone?: string | null;
-  avatar_url?: string | null;
-  bio?: string | null;
-  company_name?: string | null;
-  professional_type?: string | null;
-  languages?: string[] | null;
-  rating?: number | null;
-  reviews_count?: number | null;
-  clients_count?: number | null;
-  verification_status?: "pending" | "active" | "suspended" | null;
-  is_featured?: boolean | null;
-  profile_completion?: number | null;
+  user_id: string;
+  professional_type: string | null;
+  company_name: string | null;
+  bio: string | null;
+  languages: string[] | null;
+  rating: number | null;
+  reviews_count: number | null;
+  clients_count: number | null;
+  verification_status: "pending" | "active" | "suspended" | null;
+  is_featured: boolean | null;
+  profile_completion: number | null;
+  created_at: string | null;
+  profiles: {
+    id: string;
+    full_name: string | null;
+    email: string | null;
+    avatar_url: string | null;
+    role: "buyer" | "professional" | "admin";
+  } | null;
 };
 
 function getInitials(name: string | null, email: string | null) {
@@ -66,34 +68,37 @@ export default function ProfessionalsPage() {
     setCurrentUser(profile);
 
     const { data, error } = await supabase
-      .from("profiles")
+      .from("professional_profiles")
       .select(`
         id,
-        full_name,
-        email,
-        role,
-        created_at,
-        phone,
-        avatar_url,
-        bio,
-        company_name,
+        user_id,
         professional_type,
+        company_name,
+        bio,
         languages,
         rating,
         reviews_count,
         clients_count,
         verification_status,
         is_featured,
-        profile_completion
+        profile_completion,
+        created_at,
+        profiles!inner (
+          id,
+          full_name,
+          email,
+          avatar_url,
+          role
+        )
       `)
-      .eq("role", "professional")
+      .eq("profiles.role", "professional")
       .order("created_at", { ascending: false });
 
     if (error) {
       console.error("LOAD PROFESSIONALS ERROR:", error);
       setProfessionals([]);
     } else {
-      setProfessionals((data ?? []) as ProfessionalProfileRow[]);
+      setProfessionals((data ?? []) as unknown as ProfessionalProfileRow[]);
     }
 
     setLoading(false);
@@ -107,8 +112,8 @@ export default function ProfessionalsPage() {
     return professionals.filter((pro) => {
       const q = search.toLowerCase();
 
-      const name = pro.full_name?.toLowerCase() ?? "";
-      const email = pro.email?.toLowerCase() ?? "";
+      const name = pro.profiles?.full_name?.toLowerCase() ?? "";
+      const email = pro.profiles?.email?.toLowerCase() ?? "";
       const type = pro.professional_type?.toLowerCase() ?? "";
       const company = pro.company_name?.toLowerCase() ?? "";
 
@@ -253,16 +258,19 @@ export default function ProfessionalsPage() {
 
             <tbody>
               {filteredProfessionals.map((pro) => {
-                const initials = getInitials(pro.full_name, pro.email);
+                const initials = getInitials(
+                  pro.profiles?.full_name ?? null,
+                  pro.profiles?.email ?? null
+                );
 
                 return (
                   <tr key={pro.id} className="border-t border-[#EAECF0]">
                     <td className="px-7 py-5">
                       <div className="flex items-center gap-4">
-                        {pro.avatar_url ? (
+                        {pro.profiles?.avatar_url ? (
                           <img
-                            src={pro.avatar_url}
-                            alt={pro.full_name || "Professional"}
+                            src={pro.profiles.avatar_url}
+                            alt={pro.profiles.full_name || "Professional"}
                             className="h-12 w-12 rounded-full object-cover"
                           />
                         ) : (
@@ -273,10 +281,10 @@ export default function ProfessionalsPage() {
 
                         <div>
                           <p className="text-[18px] font-semibold text-[#0F2340]">
-                            {pro.full_name || "Unnamed professional"}
+                            {pro.profiles?.full_name || "Unnamed professional"}
                           </p>
                           <p className="text-[15px] text-[#667085]">
-                            {pro.email || "No email"}
+                            {pro.profiles?.email || "No email"}
                           </p>
                         </div>
                       </div>

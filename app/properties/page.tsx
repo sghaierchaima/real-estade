@@ -11,7 +11,7 @@ import {
   Heart,
   MapPin,
   Maximize,
-  Search,
+  Search,      
   SlidersHorizontal,
   TrendingUp,
   ChevronDown,
