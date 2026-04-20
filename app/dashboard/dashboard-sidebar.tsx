@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ElementType } from "react";
 import {
   LayoutDashboard,
   Users,
@@ -11,128 +11,96 @@ import {
   GitBranch,
   BarChart3,
   FileText,
+  Building2,
   Settings,
   LogOut,
 } from "lucide-react";
+import { getCurrentUserProfile, type UserProfile } from "@/app/lib/auth";
 import { supabase } from "@/app/lib/supabase";
 
-const navItems = [
-  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { label: "Users", href: "/dashboard/users", icon: Users },
-  {
-    label: "Professionals",
-    href: "/dashboard/professionals",
-    icon: BriefcaseBusiness,
-  },
-  { label: "Leads", href: "/dashboard/leads", icon: UserPlus },
-  { label: "Matching", href: "/dashboard/matching", icon: GitBranch },
-  { label: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
-  { label: "Content", href: "/dashboard/content", icon: FileText },
-  { label: "Settings", href: "/dashboard/settings", icon: Settings },
-];
-
-type Profile = {
-  id: string;
-  full_name: string | null;
-  email: string | null;
-  role: string | null;
+type NavItem = {
+  label: string;
+  href: string;
+  icon: ElementType;
 };
 
 export default function DashboardSidebar() {
   const pathname = usePathname();
   const router = useRouter();
-
-  const [profile, setProfile] = useState<Profile | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
 
   useEffect(() => {
     const loadProfile = async () => {
-      const {
-        data: { user },
-        error: userError,
-      } = await supabase.auth.getUser();
-
-      if (userError) {
-        console.error("Error getting user:", userError.message);
-        return;
-      }
-
-      if (!user) {
-        router.push("/login");
-        return;
-      }
-
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("id, full_name, email, role")
-        .eq("id", user.id)
-        .single();
-
-      if (error) {
-        console.error("Error loading profile:", error.message);
-        return;
-      }
-
+      const data = await getCurrentUserProfile();
       setProfile(data);
     };
 
     loadProfile();
-  }, [router]);
+  }, []);
 
-  const displayName = useMemo(() => {
-    if (profile?.full_name && profile.full_name.trim()) {
-      return profile.full_name;
+  const navItems = useMemo<NavItem[]>(() => {
+    const items: NavItem[] = [
+      { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+      { label: "Leads", href: "/dashboard/leads", icon: UserPlus },
+      { label: "Matching", href: "/dashboard/matching", icon: GitBranch },
+      { label: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
+      { label: "Content", href: "/dashboard/content", icon: FileText },
+    ];
+
+    if (profile?.role === "professional" || profile?.role === "admin") {
+      items.splice(1, 0, {
+        label: "Properties",
+        href: "/dashboard/properties",
+        icon: Building2,
+      });
     }
 
-    if (profile?.email) {
-      return profile.email.split("@")[0];
+    if (profile?.role === "admin") {
+      items.splice(2, 0, {
+        label: "Users",
+        href: "/dashboard/users",
+        icon: Users,
+      });
+
+      items.splice(3, 0, {
+        label: "Professionals",
+        href: "/dashboard/professionals",
+        icon: BriefcaseBusiness,
+      });
     }
 
-    return "User";
+    items.push({
+      label: "Settings",
+      href: "/dashboard/settings",
+      icon: Settings,
+    });
+
+    return items;
   }, [profile]);
 
-  const displayRole = useMemo(() => {
-    if (profile?.role && profile.role.trim()) {
-      return profile.role.charAt(0).toUpperCase() + profile.role.slice(1);
-    }
-
-    return "Buyer";
-  }, [profile]);
-
-  const avatarLetter = useMemo(() => {
-    if (profile?.full_name && profile.full_name.trim()) {
-      return profile.full_name.charAt(0).toUpperCase();
-    }
-
-    if (profile?.email && profile.email.trim()) {
-      return profile.email.charAt(0).toUpperCase();
-    }
-
-    return "U";
-  }, [profile]);
-
-  const handleSignOut = async () => {
-    const { error } = await supabase.auth.signOut();
-
-    if (error) {
-      console.error("Error signing out:", error.message);
-      return;
-    }
-
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
     router.push("/login");
+    router.refresh();
   };
 
+  const userInitial =
+    profile?.full_name?.trim()?.charAt(0)?.toUpperCase() ||
+    profile?.email?.trim()?.charAt(0)?.toUpperCase() ||
+    "U";
+
   return (
-    <aside className="fixed left-0 top-0 z-40 hidden h-screen w-[268px] border-r border-[#E6EAF0] bg-white lg:flex lg:flex-col">
-      <div className="flex h-[78px] items-center border-b border-[#E6EAF0] px-6">
+    <aside className="hidden h-screen w-[295px] border-r border-[#E9EDF3] bg-white lg:flex lg:flex-col">
+      <div className="flex h-[76px] shrink-0 items-center border-b border-[#E9EDF3] px-7">
         <img
-          src="/images/logo.png"
+          src="/logo.jpeg"
           alt="Logo"
           className="h-4 w-auto object-contain"
         />
       </div>
 
-      <div className="flex flex-1 flex-col justify-between px-3 py-5">
-        <nav className="space-y-[6px]">
+      <div className="flex-1 overflow-y-auto px-4 py-5">
+        <nav className="space-y-2">
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = pathname === item.href;
@@ -153,29 +121,31 @@ export default function DashboardSidebar() {
             );
           })}
         </nav>
+      </div>
 
-        <div className="border-t border-[#E6EAF0] px-2 pt-5">
-          <div className="mb-4 flex items-center gap-3">
-            <div className="flex h-[42px] w-[42px] items-center justify-center rounded-full bg-[linear-gradient(135deg,#5B6D8A_0%,#C9A227_100%)] text-[18px] font-semibold text-white">
-              {avatarLetter}
-            </div>
-
-            <div className="min-w-0">
-              <p className="truncate text-[13px] font-semibold leading-5 text-[#0F2340]">
-                {displayName}
-              </p>
-              <p className="text-[12px] text-[#667085]">{displayRole}</p>
-            </div>
+      <div className="border-t border-[#E9EDF3] bg-white p-4">
+        <div className="mb-4 flex items-center gap-3 rounded-2xl p-3">
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[linear-gradient(to_bottom_right,#1B365D,#C9A227)] text-[18px] font-semibold text-white shadow-sm">
+            {userInitial}
           </div>
 
-          <button
-            onClick={handleSignOut}
-            className="flex h-[40px] w-full items-center gap-3 rounded-[14px] px-2 text-[14px] font-medium text-[#173A67] transition hover:bg-[#F7F9FC]"
-          >
-            <LogOut className="h-[18px] w-[18px]" />
-            Sign Out
-          </button>
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-semibold text-[#0F2340]">
+              {profile?.full_name || "User"}
+            </p>
+            <p className="truncate text-[13px] text-gray-500">
+              {profile?.role || "Loading..."}
+            </p>
+          </div>
         </div>
+
+        <button
+          onClick={handleLogout}
+          className="flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-[16px] font-medium text-[#1B365D] transition hover:bg-[#F6F8FB]"
+        >
+          <LogOut className="h-5 w-5" />
+          Sign Out
+        </button>
       </div>
     </aside>
   );

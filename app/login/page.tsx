@@ -6,7 +6,7 @@ import Footer from "../components/layout/footer";
 import { Eye, EyeOff, Lock, Mail, ShieldCheck } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -14,7 +14,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   useEffect(() => {
@@ -39,14 +38,13 @@ export default function LoginPage() {
       return;
     }
 
-    if (!data.user.email_confirmed_at) {
+    if (!data.user?.email_confirmed_at) {
       alert("Please confirm your email first.");
       setLoading(false);
       return;
     }
 
-    router.push("/dashboard");
-    setLoading(false);
+    window.location.href = "/dashboard";
   };
 
   return (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Navbar from "../components/layout/navbar";
 import Footer from "../components/layout/footer";
@@ -11,14 +11,32 @@ import {
   Heart,
   MapPin,
   Maximize,
-  Search,
+  Search,      
   SlidersHorizontal,
   TrendingUp,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
+import { supabase } from "@/app/lib/supabase";
 
 type Property = {
-  id: number;
+  id: string;
+  title: string;
+  location: string | null;
+  price: number | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  area: number | null;
+  views?: number | null;
+  image_urls: string[] | null;
+  featured?: boolean | null;
+  property_type: string | null;
+  status: "draft" | "published";
+};
+
+type PropertyCardData = {
+  id: string;
   title: string;
   location: string;
   price: number;
@@ -35,150 +53,98 @@ type Property = {
   type: "Apartment" | "House" | "Villa" | "Penthouse";
 };
 
-const propertiesData: Property[] = [
-  {
-    id: 1,
-    title: "Luxury Modern Apartment in Príncipe Real",
-    location: "Príncipe Real",
-    price: 850000,
-    priceLabel: "€850K",
-    beds: 3,
-    baths: 2,
-    area: 145,
-    views: 1243,
-    image: "/images/prop1.png",
-    featured: true,
-    goldenVisa: true,
-    trend: "down",
-    trendValue: "2.5%",
-    type: "Apartment",
-  },
-  {
-    id: 2,
-    title: "Historic Townhouse with River View",
-    location: "Alfama",
-    price: 1250000,
-    priceLabel: "€1250K",
-    beds: 4,
-    baths: 3,
-    area: 210,
-    views: 2156,
-    image: "/images/prop2.png",
-    featured: true,
+function getFirstValidImage(imageUrls: string[] | null | undefined): string {
+  if (!Array.isArray(imageUrls) || imageUrls.length === 0) {
+    return "/images/placeholder-property.png";
+  }
+
+  const valid = imageUrls.find(
+    (url) => typeof url === "string" && url.trim().length > 0
+  );
+
+  return valid || "/images/placeholder-property.png";
+}
+
+function formatPriceLabel(price: number) {
+  if (price >= 1000000) {
+    const value = price / 1000000;
+    return `€${Number.isInteger(value) ? value : value.toFixed(1)}M`;
+  }
+
+  if (price >= 1000) {
+    return `€${Math.round(price / 1000)}K`;
+  }
+
+  return `€${price}`;
+}
+
+function mapPropertyToCard(property: Property): PropertyCardData {
+  const allowedTypes = ["Apartment", "House", "Villa", "Penthouse"] as const;
+
+  const safeType = allowedTypes.includes(
+    property.property_type as (typeof allowedTypes)[number]
+  )
+    ? (property.property_type as PropertyCardData["type"])
+    : "Apartment";
+
+  return {
+    id: property.id,
+    title: property.title || "Untitled Property",
+    location: property.location || "Portugal",
+    price: Number(property.price || 0),
+    priceLabel: formatPriceLabel(Number(property.price || 0)),
+    beds: Number(property.bedrooms || 0),
+    baths: Number(property.bathrooms || 0),
+    area: Number(property.area || 0),
+    views: Number(property.views || 0),
+    image: getFirstValidImage(property.image_urls),
+    featured: Boolean(property.featured),
     goldenVisa: true,
     trend: "up",
     trendValue: "1.8%",
-    type: "House",
-  },
-  {
-    id: 3,
-    title: "Beachfront Villa in Cascais",
-    location: "Estoril",
-    price: 2800000,
-    priceLabel: "€2800K",
-    beds: 5,
-    baths: 4,
-    area: 380,
-    views: 3421,
-    image: "/images/prop3.png",
-    featured: true,
-    goldenVisa: true,
-    trend: "up",
-    trendValue: "1.8%",
-    type: "Villa",
-  },
-  {
-    id: 4,
-    title: "Contemporary Loft in Chiado",
-    location: "Chiado",
-    price: 695000,
-    priceLabel: "€695K",
-    beds: 2,
-    baths: 2,
-    area: 110,
-    views: 892,
-    image: "/images/prop4.png",
-    goldenVisa: true,
-    trend: "down",
-    trendValue: "1.2%",
-    type: "Apartment",
-  },
-  {
-    id: 5,
-    title: "Garden Penthouse in Avenidas Novas",
-    location: "Avenidas Novas",
-    price: 1450000,
-    priceLabel: "€1450K",
-    beds: 4,
-    baths: 3,
-    area: 240,
-    views: 1567,
-    image: "/images/prop5.png",
-    goldenVisa: true,
-    trend: "up",
-    trendValue: "3.2%",
-    type: "Penthouse",
-  },
-  {
-    id: 6,
-    title: "Renovated Apartment in Campo de Ourique",
-    location: "Campo de Ourique",
-    price: 580000,
-    priceLabel: "€580K",
-    beds: 2,
-    baths: 1,
-    area: 95,
-    views: 678,
-    image: "/images/prop6.png",
-    goldenVisa: true,
-    trend: "down",
-    trendValue: "0.8%",
-    type: "Apartment",
-  },
-  {
-    id: 7,
-    title: "Luxury Marina Apartment in Parque das Nações",
-    location: "Parque das Nações",
-    price: 920000,
-    priceLabel: "€920K",
-    beds: 3,
-    baths: 2,
-    area: 165,
-    views: 1324,
-    image: "/images/prop7.png",
-    goldenVisa: true,
-    trend: "up",
-    trendValue: "2.1%",
-    type: "Apartment",
-  },
-  {
-    id: 8,
-    title: "Classic Villa in Sintra",
-    location: "Sintra Centro",
-    price: 1850000,
-    priceLabel: "€1850K",
-    beds: 5,
-    baths: 4,
-    area: 320,
-    views: 2043,
-    image: "/images/prop8.png",
-    goldenVisa: true,
-    trend: "down",
-    trendValue: "0.8%",
-    type: "Villa",
-  },
-];
+    type: safeType,
+  };
+}
 
 export default function PropertiesPage() {
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [loading, setLoading] = useState(true);
+
   const [search, setSearch] = useState("");
   const [showFilters, setShowFilters] = useState(false);
   const [sortBy, setSortBy] = useState("featured");
   const [propertyType, setPropertyType] = useState("all");
   const [goldenVisaOnly, setGoldenVisaOnly] = useState(false);
   const [selectedBedrooms, setSelectedBedrooms] = useState<number[]>([]);
-  const [favorites, setFavorites] = useState<number[]>([]);
+  const [favorites, setFavorites] = useState<string[]>([]);
+  const [currentPage, setCurrentPage] = useState(1);
 
-  const toggleFavorite = (id: number) => {
+  const itemsPerPage = 6;
+
+  useEffect(() => {
+    loadProperties();
+  }, []);
+
+  const loadProperties = async () => {
+    setLoading(true);
+
+    const { data, error } = await supabase
+      .from("properties")
+      .select("*")
+      .eq("status", "published")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      console.error("LOAD PUBLIC PROPERTIES ERROR:", error);
+      setProperties([]);
+    } else {
+      setProperties((data ?? []) as Property[]);
+    }
+
+    setLoading(false);
+  };
+
+  const toggleFavorite = (id: string) => {
     setFavorites((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
     );
@@ -196,10 +162,11 @@ export default function PropertiesPage() {
     setGoldenVisaOnly(false);
     setSelectedBedrooms([]);
     setSortBy("featured");
+    setCurrentPage(1);
   };
 
   const filteredProperties = useMemo(() => {
-    let result = [...propertiesData];
+    let result = properties.map(mapPropertyToCard);
 
     if (search.trim()) {
       const q = search.toLowerCase();
@@ -238,18 +205,30 @@ export default function PropertiesPage() {
         result.sort((a, b) => b.views - a.views);
         break;
       default:
-        result.sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
+        result.sort(
+          (a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured))
+        );
         break;
     }
 
     return result;
+  }, [properties, search, propertyType, goldenVisaOnly, selectedBedrooms, sortBy]);
+
+  useEffect(() => {
+    setCurrentPage(1);
   }, [search, propertyType, goldenVisaOnly, selectedBedrooms, sortBy]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredProperties.length / itemsPerPage));
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const paginatedProperties = filteredProperties.slice(
+    startIndex,
+    startIndex + itemsPerPage
+  );
 
   return (
     <main className="min-h-screen bg-white text-[#0F2340]">
       <Navbar />
 
-      {/* HERO */}
       <section className="relative bg-gradient-to-br from-[#1B365D] to-[#0F2340] py-16 text-white">
         <div className="absolute inset-0 opacity-40">
           <div
@@ -268,7 +247,7 @@ export default function PropertiesPage() {
               Find Your Dream Property in Portugal
             </h1>
             <p className="mx-auto max-w-2xl text-xl text-gray-200">
-              Browse {propertiesData.length}+ premium properties from verified listings
+              Browse {properties.length}+ premium properties from verified listings
             </p>
           </div>
 
@@ -312,12 +291,10 @@ export default function PropertiesPage() {
         </div>
       </section>
 
-      {/* FILTERS PANEL */}
       {showFilters && (
         <section className="overflow-hidden border-b border-gray-200 bg-white">
           <div className="container-page py-8">
             <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-              {/* Price Range */}
               <div>
                 <label className="mb-3 block text-sm font-medium text-gray-700">
                   Price Range
@@ -337,7 +314,6 @@ export default function PropertiesPage() {
                 </div>
               </div>
 
-              {/* Property Type */}
               <div>
                 <label className="mb-3 block text-sm font-medium text-gray-700">
                   Property Type
@@ -358,7 +334,6 @@ export default function PropertiesPage() {
                 </div>
               </div>
 
-              {/* Bedrooms */}
               <div>
                 <label className="mb-3 block text-sm font-medium text-gray-700">
                   Bedrooms
@@ -383,7 +358,6 @@ export default function PropertiesPage() {
                 </div>
               </div>
 
-              {/* Additional */}
               <div>
                 <label className="mb-3 block text-sm font-medium text-gray-700">
                   Additional
@@ -412,12 +386,11 @@ export default function PropertiesPage() {
         </section>
       )}
 
-      {/* RESULTS */}
       <section className="container-page py-12">
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h2 className="mb-1 text-2xl font-bold text-gray-900">
-              {filteredProperties.length} Properties Found
+              {loading ? "Loading..." : `${filteredProperties.length} Properties Found`}
             </h2>
             <p className="text-base text-gray-600">
               Showing all available properties matching your criteria
@@ -439,7 +412,9 @@ export default function PropertiesPage() {
           </div>
         </div>
 
-        {filteredProperties.length === 0 ? (
+        {loading ? (
+          <div className="py-16 text-center text-gray-600">Loading properties...</div>
+        ) : filteredProperties.length === 0 ? (
           <div className="py-16 text-center">
             <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-gray-100">
               <Search className="h-12 w-12 text-gray-400" />
@@ -455,17 +430,67 @@ export default function PropertiesPage() {
             </button>
           </div>
         ) : (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {filteredProperties.map((property, index) => (
-              <PropertyCard
-                key={property.id}
-                property={property}
-                favorite={favorites.includes(property.id)}
-                onToggleFavorite={() => toggleFavorite(property.id)}
-                style={{ animationDelay: `${index * 0.05}s` }}
-              />
-            ))}
-          </div>
+          <>
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {paginatedProperties.map((property, index) => (
+                <PropertyCard
+                  key={property.id}
+                  property={property}
+                  favorite={favorites.includes(property.id)}
+                  onToggleFavorite={() => toggleFavorite(property.id)}
+                  style={{ animationDelay: `${index * 0.05}s` }}
+                />
+              ))}
+            </div>
+
+            {totalPages > 1 && (
+              <div className="mt-10 flex flex-col gap-4 rounded-2xl border border-gray-200 bg-white px-5 py-4 shadow-sm md:flex-row md:items-center md:justify-between">
+                <div className="text-sm text-gray-600">
+                  Showing {startIndex + 1}-
+                  {Math.min(startIndex + itemsPerPage, filteredProperties.length)} of{" "}
+                  {filteredProperties.length} properties
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
+                    disabled={currentPage === 1}
+                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 text-sm font-medium text-[#1B365D] transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                    Previous
+                  </button>
+
+                  <div className="flex items-center gap-2">
+                    {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        onClick={() => setCurrentPage(page)}
+                        className={`flex h-10 w-10 items-center justify-center rounded-xl text-sm font-semibold transition ${
+                          currentPage === page
+                            ? "bg-[#1B365D] text-white"
+                            : "border border-gray-300 bg-white text-[#1B365D] hover:bg-gray-50"
+                        }`}
+                      >
+                        {page}
+                      </button>
+                    ))}
+                  </div>
+
+                  <button
+                    onClick={() =>
+                      setCurrentPage((prev) => Math.min(totalPages, prev + 1))
+                    }
+                    disabled={currentPage === totalPages}
+                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-gray-300 bg-white px-4 text-sm font-medium text-[#1B365D] transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    Next
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         )}
       </section>
 
@@ -480,11 +505,17 @@ function PropertyCard({
   onToggleFavorite,
   style,
 }: {
-  property: Property;
+  property: PropertyCardData;
   favorite: boolean;
   onToggleFavorite: () => void;
   style?: React.CSSProperties;
 }) {
+  const [imgSrc, setImgSrc] = useState(property.image);
+
+  useEffect(() => {
+    setImgSrc(property.image);
+  }, [property.image]);
+
   return (
     <div
       style={style}
@@ -493,9 +524,10 @@ function PropertyCard({
       <Link href={`/properties/${property.id}`} className="block">
         <div className="relative aspect-[4/3] overflow-hidden">
           <img
-            src={property.image}
+            src={imgSrc}
             alt={property.title}
             className="h-full w-full object-cover transition duration-500 hover:scale-110"
+            onError={() => setImgSrc("/images/placeholder-property.png")}
           />
 
           <div className="absolute left-3 top-3 flex gap-2">

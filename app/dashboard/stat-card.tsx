@@ -6,8 +6,8 @@ type StatCardProps = {
   subtext: string;
   growth: string;
   icon: LucideIcon;
-  iconBg: string;
-  iconColor: string;
+  iconBg?: string;
+  iconColor?: string;
 };
 
 export default function StatCard({
@@ -16,30 +16,28 @@ export default function StatCard({
   subtext,
   growth,
   icon: Icon,
-  iconBg,
-  iconColor,
+  iconBg = "bg-[#EEF2F6]",
+  iconColor = "text-[#1B365D]",
 }: StatCardProps) {
   return (
-    <div className="rounded-[28px] border border-[#E9EDF3] bg-white p-7 shadow-[0_8px_24px_rgba(15,35,64,0.05)] transition hover:shadow-[0_12px_32px_rgba(15,35,64,0.08)]">
-      <div className="mb-8 flex items-start justify-between">
-        <div
-          className={`flex h-14 w-14 items-center justify-center rounded-2xl ${iconBg}`}
-        >
+    <div className="tb-dashboard-card-24 px-6 py-6">
+      <div className="flex items-start justify-between">
+        <div className={`flex h-12 w-12 items-center justify-center rounded-2xl ${iconBg}`}>
           <Icon className={`h-6 w-6 ${iconColor}`} />
         </div>
 
-        <div className="inline-flex items-center gap-1 rounded-full bg-green-50 px-3 py-1.5 text-[14px] font-semibold text-green-700">
-          <TrendingUp className="h-4 w-4" />
+        <div className="inline-flex items-center gap-2 rounded-full bg-[#DCFCE7] px-3.5 py-1.5 text-[14px] font-semibold text-[#15803D]">
+          <TrendingUp className="h-3.5 w-3.5" />
           {growth}
         </div>
       </div>
 
-      <div className="text-[52px] font-semibold leading-none tracking-[-0.03em] text-[#0F2340]">
+      <div className="mt-10 text-[38px] font-semibold leading-none text-[#0F2340]">
         {value}
       </div>
 
-      <p className="mt-3 text-[17px] font-medium text-[#1B365D]">{title}</p>
-      <p className="mt-2 text-[15px] font-normal text-gray-500">{subtext}</p>
+      <p className="mt-7 text-[17px] text-[#475467]">{title}</p>
+      <p className="mt-2 text-[14px] text-[#667085]">{subtext}</p>
     </div>
   );
 }

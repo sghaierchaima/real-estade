@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import Navbar from "../../components/layout/navbar";
+import Footer from "../../components/layout/footer";
+import Link from "next/link";
 import { supabase } from "@/app/lib/supabase";
-import Navbar from "../../../app/components/layout/navbar";
-import Footer from "../../../app/components/layout/footer";
 import {
   Calculator,
   TrendingUp,
@@ -50,11 +52,25 @@ function calculateMonthlyPayment(
 }
 
 export default function MortgageCalculatorPage() {
+  const searchParams = useSearchParams();
+  const priceFromUrl = searchParams.get("price");
+
   const [propertyPrice, setPropertyPrice] = useState(300000);
   const [downPayment, setDownPayment] = useState(60000);
   const [interestRate, setInterestRate] = useState(3.5);
   const [loanTerm, setLoanTerm] = useState(30);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!priceFromUrl) return;
+
+    const parsed = Number(priceFromUrl);
+
+    if (!isNaN(parsed) && parsed > 0) {
+      setPropertyPrice(parsed);
+      setDownPayment(Math.round(parsed * 0.2));
+    }
+  }, [priceFromUrl]);
 
   const results = useMemo(() => {
     const loanAmount = Math.max(propertyPrice - downPayment, 0);
@@ -105,61 +121,45 @@ export default function MortgageCalculatorPage() {
     };
   }, [propertyPrice, downPayment, interestRate, loanTerm]);
 
-  async function handleSaveCalculation() {
-    try {
-      setSaving(true);
+  const handleSave = async () => {
+    setSaving(true);
 
+    try {
       const {
         data: { user },
         error: userError,
       } = await supabase.auth.getUser();
 
-      if (userError) {
-        alert(userError.message);
+      if (userError || !user) {
+        alert("Please login first.");
+        setSaving(false);
         return;
       }
 
-      if (!user) {
-        alert("Vous devez vous connecter pour sauvegarder ce calcul.");
-        return;
-      }
-
-      const inputData = {
-        propertyPrice,
-        downPayment,
-        interestRate,
-        loanTerm,
-      };
-
-      const resultData = {
-        loanAmount: results.loanAmount,
-        monthlyPayment: Math.round(results.monthlyPayment),
-        totalPayment: Math.round(results.totalPayment),
-        totalInterest: Math.round(results.totalInterest),
-        downPaymentPercent: Number(results.downPaymentPercent.toFixed(1)),
-      };
-
-      const { error } = await supabase.from("tool_results").insert({
+      const { error } = await supabase.from("mortgage_calculations").insert({
         user_id: user.id,
-        tool_type: "mortgage_calculator",
-        title: "Mortgage Calculator Result",
-        input_data: inputData,
-        result_data: resultData,
+        property_price: propertyPrice,
+        down_payment: downPayment,
+        interest_rate: interestRate,
+        loan_term: loanTerm,
+        monthly_payment: results.monthlyPayment,
+        total_payment: results.totalPayment,
+        total_interest: results.totalInterest,
       });
+
+      setSaving(false);
 
       if (error) {
         alert(error.message);
         return;
       }
 
-      alert("Calcul sauvegardé avec succès.");
+      alert("Calculation saved successfully.");
     } catch (error) {
-      console.error("Erreur lors de la sauvegarde du calcul :", error);
-      alert("Une erreur est survenue lors de la sauvegarde.");
-    } finally {
       setSaving(false);
+      alert(error instanceof Error ? error.message : "Save failed.");
     }
-  }
+  };
 
   return (
     <>
@@ -338,9 +338,9 @@ export default function MortgageCalculatorPage() {
                   </div>
 
                   <button
-                    onClick={handleSaveCalculation}
+                    onClick={handleSave}
                     disabled={saving}
-                    className="mt-[34px] flex w-full items-center justify-center gap-2 rounded-[14px] bg-[#C9A227] px-[20px] py-[14px] text-[17px] font-semibold text-white transition hover:bg-[#D9AF2C] disabled:cursor-not-allowed disabled:opacity-70"
+                    className="mt-[34px] flex w-full items-center justify-center gap-2 rounded-[14px] bg-[#C9A227] px-[20px] py-[14px] text-[17px] font-semibold text-white transition hover:bg-[#D9AF2C] disabled:opacity-60"
                   >
                     <Save size={16} />
                     {saving ? "Saving..." : "Save Calculation"}
@@ -452,17 +452,22 @@ export default function MortgageCalculatorPage() {
                         <div className="flex items-center gap-2">
                           <span className="h-[12px] w-[12px] rounded-full bg-[#1B365D]" />
                           Principal{" "}
-                          {Math.round(
-                            (results.loanAmount / results.totalPayment) * 100
-                          )}
+                          {results.totalPayment > 0
+                            ? Math.round(
+                                (results.loanAmount / results.totalPayment) * 100
+                              )
+                            : 0}
                           %
                         </div>
                         <div className="flex items-center gap-2 text-[#C9A227]">
                           <span className="h-[12px] w-[12px] rounded-full bg-[#C9A227]" />
                           Interest{" "}
-                          {Math.round(
-                            (results.totalInterest / results.totalPayment) * 100
-                          )}
+                          {results.totalPayment > 0
+                            ? Math.round(
+                                (results.totalInterest / results.totalPayment) *
+                                  100
+                              )
+                            : 0}
                           %
                         </div>
                       </div>
@@ -481,9 +486,7 @@ export default function MortgageCalculatorPage() {
                         <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
                         <XAxis dataKey="year" />
                         <YAxis />
-                        <Tooltip
-                          formatter={(value) => formatEuro(Number(value))}
-                        />
+                        <Tooltip formatter={(value) => formatEuro(Number(value))} />
                         <Legend />
                         <Bar
                           dataKey="principal"
@@ -514,10 +517,13 @@ export default function MortgageCalculatorPage() {
                       </p>
                     </div>
 
-                    <button className="inline-flex items-center gap-2 rounded-[16px] bg-[#C9A227] px-[26px] py-[14px] text-[16px] font-semibold text-white transition hover:bg-[#D9AF2C]">
+                    <Link
+                      href="/find-professionals/mortgage-brokers"
+                      className="inline-flex items-center gap-2 rounded-[16px] bg-[#C9A227] px-[26px] py-[14px] text-[16px] font-semibold text-white transition hover:bg-[#D9AF2C]"
+                    >
                       Find Brokers
                       <ArrowRight size={16} />
-                    </button>
+                    </Link>
                   </div>
                 </div>
               </div>
