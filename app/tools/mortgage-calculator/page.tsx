@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { supabase } from "@/app/lib/supabase";
 import Navbar from "../../../app/components/layout/navbar";
 import Footer from "../../../app/components/layout/footer";
 import {
@@ -32,12 +33,6 @@ function formatEuro(value: number) {
   }).format(value);
 }
 
-function formatNumber(value: number) {
-  return new Intl.NumberFormat("fr-FR", {
-    maximumFractionDigits: 0,
-  }).format(value);
-}
-
 function calculateMonthlyPayment(
   principal: number,
   annualRate: number,
@@ -59,6 +54,7 @@ export default function MortgageCalculatorPage() {
   const [downPayment, setDownPayment] = useState(60000);
   const [interestRate, setInterestRate] = useState(3.5);
   const [loanTerm, setLoanTerm] = useState(30);
+  const [saving, setSaving] = useState(false);
 
   const results = useMemo(() => {
     const loanAmount = Math.max(propertyPrice - downPayment, 0);
@@ -109,6 +105,62 @@ export default function MortgageCalculatorPage() {
     };
   }, [propertyPrice, downPayment, interestRate, loanTerm]);
 
+  async function handleSaveCalculation() {
+    try {
+      setSaving(true);
+
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (userError) {
+        alert(userError.message);
+        return;
+      }
+
+      if (!user) {
+        alert("Vous devez vous connecter pour sauvegarder ce calcul.");
+        return;
+      }
+
+      const inputData = {
+        propertyPrice,
+        downPayment,
+        interestRate,
+        loanTerm,
+      };
+
+      const resultData = {
+        loanAmount: results.loanAmount,
+        monthlyPayment: Math.round(results.monthlyPayment),
+        totalPayment: Math.round(results.totalPayment),
+        totalInterest: Math.round(results.totalInterest),
+        downPaymentPercent: Number(results.downPaymentPercent.toFixed(1)),
+      };
+
+      const { error } = await supabase.from("tool_results").insert({
+        user_id: user.id,
+        tool_type: "mortgage_calculator",
+        title: "Mortgage Calculator Result",
+        input_data: inputData,
+        result_data: resultData,
+      });
+
+      if (error) {
+        alert(error.message);
+        return;
+      }
+
+      alert("Calcul sauvegardé avec succès.");
+    } catch (error) {
+      console.error("Erreur lors de la sauvegarde du calcul :", error);
+      alert("Une erreur est survenue lors de la sauvegarde.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <>
       <Navbar />
@@ -116,7 +168,6 @@ export default function MortgageCalculatorPage() {
       <main className="bg-[#F8F9FA]">
         <section className="px-[140px] py-[56px]">
           <div className="mx-auto max-w-[1680px]">
-            {/* HERO */}
             <div className="mb-[36px] flex items-center gap-[16px]">
               <div className="flex h-[52px] w-[52px] items-center justify-center rounded-[16px] bg-[#1B365D] text-white">
                 <Calculator size={24} strokeWidth={2.2} />
@@ -132,9 +183,7 @@ export default function MortgageCalculatorPage() {
               </div>
             </div>
 
-            {/* LAYOUT */}
             <div className="grid gap-[28px] lg:grid-cols-[470px_1fr]">
-              {/* LEFT SIDEBAR */}
               <div>
                 <div className="sticky top-[105px] rounded-[20px] border border-[#E5E7EB] bg-white p-[28px]">
                   <h2 className="mb-[28px] text-[22px] font-semibold text-[#0F2340]">
@@ -142,7 +191,6 @@ export default function MortgageCalculatorPage() {
                   </h2>
 
                   <div className="space-y-[26px]">
-                    {/* Property Price */}
                     <div>
                       <label className="mb-[10px] block text-[16px] font-medium text-[#374151]">
                         Property Price
@@ -151,10 +199,14 @@ export default function MortgageCalculatorPage() {
                         <input
                           type="number"
                           value={propertyPrice}
-                          onChange={(e) => setPropertyPrice(Number(e.target.value))}
+                          onChange={(e) =>
+                            setPropertyPrice(Number(e.target.value))
+                          }
                           className="w-full rounded-[14px] border border-[#D1D5DB] px-[16px] py-[14px] text-[18px] font-semibold outline-none focus:border-[#1B365D] focus:ring-4 focus:ring-[#1B365D]/10"
                         />
-                        <span className="text-[18px] font-medium text-[#6B7280]">€</span>
+                        <span className="text-[18px] font-medium text-[#6B7280]">
+                          €
+                        </span>
                       </div>
                       <input
                         type="range"
@@ -162,7 +214,9 @@ export default function MortgageCalculatorPage() {
                         max={2000000}
                         step={10000}
                         value={propertyPrice}
-                        onChange={(e) => setPropertyPrice(Number(e.target.value))}
+                        onChange={(e) =>
+                          setPropertyPrice(Number(e.target.value))
+                        }
                         className="h-[10px] w-full cursor-pointer appearance-none rounded-full bg-[#E5E7EB]
                         [&::-webkit-slider-thumb]:h-[22px]
                         [&::-webkit-slider-thumb]:w-[22px]
@@ -173,7 +227,6 @@ export default function MortgageCalculatorPage() {
                       />
                     </div>
 
-                    {/* Down Payment */}
                     <div>
                       <label className="mb-[10px] block text-[16px] font-medium text-[#374151]">
                         Down Payment
@@ -182,10 +235,14 @@ export default function MortgageCalculatorPage() {
                         <input
                           type="number"
                           value={downPayment}
-                          onChange={(e) => setDownPayment(Number(e.target.value))}
+                          onChange={(e) =>
+                            setDownPayment(Number(e.target.value))
+                          }
                           className="w-full rounded-[14px] border border-[#D1D5DB] px-[16px] py-[14px] text-[18px] font-semibold outline-none focus:border-[#1B365D] focus:ring-4 focus:ring-[#1B365D]/10"
                         />
-                        <span className="text-[18px] font-medium text-[#6B7280]">€</span>
+                        <span className="text-[18px] font-medium text-[#6B7280]">
+                          €
+                        </span>
                       </div>
                       <input
                         type="range"
@@ -193,7 +250,9 @@ export default function MortgageCalculatorPage() {
                         max={propertyPrice}
                         step={5000}
                         value={downPayment}
-                        onChange={(e) => setDownPayment(Number(e.target.value))}
+                        onChange={(e) =>
+                          setDownPayment(Number(e.target.value))
+                        }
                         className="h-[10px] w-full cursor-pointer appearance-none rounded-full bg-[#E5E7EB]
                         [&::-webkit-slider-thumb]:h-[22px]
                         [&::-webkit-slider-thumb]:w-[22px]
@@ -203,11 +262,11 @@ export default function MortgageCalculatorPage() {
                         [&::-webkit-slider-thumb]:border-0"
                       />
                       <p className="mt-[10px] text-[14px] text-[#6B7280]">
-                        {results.downPaymentPercent.toFixed(1)}% of property price
+                        {results.downPaymentPercent.toFixed(1)}% of property
+                        price
                       </p>
                     </div>
 
-                    {/* Interest Rate */}
                     <div>
                       <label className="mb-[10px] block text-[16px] font-medium text-[#374151]">
                         Interest Rate (%)
@@ -217,10 +276,14 @@ export default function MortgageCalculatorPage() {
                           type="number"
                           step="0.1"
                           value={interestRate}
-                          onChange={(e) => setInterestRate(Number(e.target.value))}
+                          onChange={(e) =>
+                            setInterestRate(Number(e.target.value))
+                          }
                           className="w-full rounded-[14px] border border-[#D1D5DB] px-[16px] py-[14px] text-[18px] font-semibold outline-none focus:border-[#1B365D] focus:ring-4 focus:ring-[#1B365D]/10"
                         />
-                        <span className="text-[18px] font-medium text-[#6B7280]">%</span>
+                        <span className="text-[18px] font-medium text-[#6B7280]">
+                          %
+                        </span>
                       </div>
                       <input
                         type="range"
@@ -228,7 +291,9 @@ export default function MortgageCalculatorPage() {
                         max={10}
                         step={0.1}
                         value={interestRate}
-                        onChange={(e) => setInterestRate(Number(e.target.value))}
+                        onChange={(e) =>
+                          setInterestRate(Number(e.target.value))
+                        }
                         className="h-[10px] w-full cursor-pointer appearance-none rounded-full bg-[#E5E7EB]
                         [&::-webkit-slider-thumb]:h-[22px]
                         [&::-webkit-slider-thumb]:w-[22px]
@@ -239,7 +304,6 @@ export default function MortgageCalculatorPage() {
                       />
                     </div>
 
-                    {/* Loan Term */}
                     <div>
                       <label className="mb-[10px] block text-[16px] font-medium text-[#374151]">
                         Loan Term (Years)
@@ -251,7 +315,9 @@ export default function MortgageCalculatorPage() {
                           onChange={(e) => setLoanTerm(Number(e.target.value))}
                           className="w-full rounded-[14px] border border-[#D1D5DB] px-[16px] py-[14px] text-[18px] font-semibold outline-none focus:border-[#1B365D] focus:ring-4 focus:ring-[#1B365D]/10"
                         />
-                        <span className="text-[18px] font-medium text-[#6B7280]">yrs</span>
+                        <span className="text-[18px] font-medium text-[#6B7280]">
+                          yrs
+                        </span>
                       </div>
                       <input
                         type="range"
@@ -271,9 +337,13 @@ export default function MortgageCalculatorPage() {
                     </div>
                   </div>
 
-                  <button className="mt-[34px] flex w-full items-center justify-center gap-2 rounded-[14px] bg-[#C9A227] px-[20px] py-[14px] text-[17px] font-semibold text-white transition hover:bg-[#D9AF2C]">
+                  <button
+                    onClick={handleSaveCalculation}
+                    disabled={saving}
+                    className="mt-[34px] flex w-full items-center justify-center gap-2 rounded-[14px] bg-[#C9A227] px-[20px] py-[14px] text-[17px] font-semibold text-white transition hover:bg-[#D9AF2C] disabled:cursor-not-allowed disabled:opacity-70"
+                  >
                     <Save size={16} />
-                    Save Calculation
+                    {saving ? "Saving..." : "Save Calculation"}
                   </button>
 
                   <p className="mt-[16px] text-center text-[14px] text-[#6B7280]">
@@ -282,9 +352,7 @@ export default function MortgageCalculatorPage() {
                 </div>
               </div>
 
-              {/* RIGHT SIDE */}
               <div className="space-y-[24px]">
-                {/* METRICS */}
                 <div className="grid gap-[20px] md:grid-cols-3">
                   <div className="rounded-[20px] border border-[#E5E7EB] bg-white p-[28px]">
                     <div className="mb-[16px] flex h-[44px] w-[44px] items-center justify-center rounded-[12px] bg-[#1B365D] text-white">
@@ -323,7 +391,6 @@ export default function MortgageCalculatorPage() {
                   </div>
                 </div>
 
-                {/* PAYMENT BREAKDOWN */}
                 <div className="rounded-[20px] border border-[#E5E7EB] bg-white p-[28px]">
                   <h3 className="mb-[26px] text-[24px] font-semibold text-[#0F2340]">
                     Payment Breakdown
@@ -346,28 +413,36 @@ export default function MortgageCalculatorPage() {
                               <Cell key={index} fill={entry.color} />
                             ))}
                           </Pie>
-                          <Tooltip formatter={(value) => formatEuro(Number(value))} />
+                          <Tooltip
+                            formatter={(value) => formatEuro(Number(value))}
+                          />
                         </PieChart>
                       </ResponsiveContainer>
                     </div>
 
                     <div className="flex flex-col justify-center gap-[18px]">
                       <div className="flex items-center justify-between rounded-[16px] bg-[#F3F4F6] px-[20px] py-[18px]">
-                        <span className="text-[16px] text-[#374151]">Loan Amount</span>
+                        <span className="text-[16px] text-[#374151]">
+                          Loan Amount
+                        </span>
                         <span className="text-[18px] font-semibold text-[#0F2340]">
                           {formatEuro(Math.round(results.loanAmount))}
                         </span>
                       </div>
 
                       <div className="flex items-center justify-between rounded-[16px] bg-[#F7F3E8] px-[20px] py-[18px]">
-                        <span className="text-[16px] text-[#374151]">Total Interest</span>
+                        <span className="text-[16px] text-[#374151]">
+                          Total Interest
+                        </span>
                         <span className="text-[18px] font-semibold text-[#C9A227]">
                           {formatEuro(Math.round(results.totalInterest))}
                         </span>
                       </div>
 
                       <div className="flex items-center justify-between rounded-[16px] bg-[#EEF6EF] px-[20px] py-[18px]">
-                        <span className="text-[16px] text-[#374151]">Total Payment</span>
+                        <span className="text-[16px] text-[#374151]">
+                          Total Payment
+                        </span>
                         <span className="text-[18px] font-semibold text-[#2E7D32]">
                           {formatEuro(Math.round(results.totalPayment))}
                         </span>
@@ -395,7 +470,6 @@ export default function MortgageCalculatorPage() {
                   </div>
                 </div>
 
-                {/* BAR CHART */}
                 <div className="rounded-[20px] border border-[#E5E7EB] bg-white p-[28px]">
                   <h3 className="mb-[26px] text-[24px] font-semibold text-[#0F2340]">
                     Amortization Schedule (First 5 Years)
@@ -407,16 +481,27 @@ export default function MortgageCalculatorPage() {
                         <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
                         <XAxis dataKey="year" />
                         <YAxis />
-                       <Tooltip formatter={(value) => formatEuro(Number(value))} />
+                        <Tooltip
+                          formatter={(value) => formatEuro(Number(value))}
+                        />
                         <Legend />
-                        <Bar dataKey="principal" stackId="a" fill="#1B365D" name="Principal" />
-                        <Bar dataKey="interest" stackId="a" fill="#C9A227" name="Interest" />
+                        <Bar
+                          dataKey="principal"
+                          stackId="a"
+                          fill="#1B365D"
+                          name="Principal"
+                        />
+                        <Bar
+                          dataKey="interest"
+                          stackId="a"
+                          fill="#C9A227"
+                          name="Interest"
+                        />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
                 </div>
 
-                {/* CTA */}
                 <div className="rounded-[22px] bg-[#10284d] px-[34px] py-[28px] text-white">
                   <div className="flex flex-col items-start justify-between gap-[20px] md:flex-row md:items-center">
                     <div>
@@ -424,7 +509,8 @@ export default function MortgageCalculatorPage() {
                         Ready to get pre-approved?
                       </h3>
                       <p className="text-[17px] text-white/90">
-                        Connect with verified mortgage brokers who specialize in foreign buyers.
+                        Connect with verified mortgage brokers who specialize in
+                        foreign buyers.
                       </p>
                     </div>
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { supabase } from "@/app/lib/supabase";
 import Navbar from "../../../app/components/layout/navbar";
 import Footer from "../../../app/components/layout/footer";
 import {
@@ -45,11 +46,13 @@ export default function AffordabilityCalculatorPage() {
   const [monthlyDebts, setMonthlyDebts] = useState(500);
   const [downPayment, setDownPayment] = useState(60000);
   const [interestRate, setInterestRate] = useState(3.5);
+  const [saving, setSaving] = useState(false);
 
   const results = useMemo(() => {
     const monthlyIncome = annualIncome / 12;
 
-    const debtToIncome = monthlyIncome > 0 ? (monthlyDebts / monthlyIncome) * 100 : 0;
+    const debtToIncome =
+      monthlyIncome > 0 ? (monthlyDebts / monthlyIncome) * 100 : 0;
 
     const comfortableMonthlyHousing = monthlyIncome * 0.3 - monthlyDebts;
     const maximumMonthlyHousing = monthlyIncome * 0.4 - monthlyDebts;
@@ -112,6 +115,63 @@ export default function AffordabilityCalculatorPage() {
     };
   }, [annualIncome, monthlyDebts, downPayment, interestRate]);
 
+  async function handleSaveResults() {
+    try {
+      setSaving(true);
+
+      const {
+        data: { user },
+        error: userError,
+      } = await supabase.auth.getUser();
+
+      if (userError) {
+        alert(userError.message);
+        return;
+      }
+
+      if (!user) {
+        alert("Vous devez vous connecter pour sauvegarder ce calcul.");
+        return;
+      }
+
+      const inputData = {
+        annualIncome,
+        monthlyDebts,
+        downPayment,
+        interestRate,
+      };
+
+      const resultData = {
+        monthlyIncome: Math.round(results.monthlyIncome),
+        debtToIncome: Number(results.debtToIncome.toFixed(1)),
+        recommendedBudget: Math.round(results.recommendedBudget),
+        maximumBudget: Math.round(results.maximumBudget),
+        riskLabel: results.riskLabel,
+        riskText: results.riskText,
+      };
+
+      const { error } = await supabase.from("tool_results").insert({
+        user_id: user.id,
+        tool_type: "affordability_calculator",
+        title: "Affordability Calculator Result",
+        input_data: inputData,
+        result_data: resultData,
+      });
+
+      if (error) {
+        alert(error.message);
+        return;
+      }
+
+      alert("Résultats sauvegardés avec succès.");
+    } catch (error) {
+      console.error("Erreur lors de la sauvegarde :", error);
+      alert("Une erreur est survenue lors de la sauvegarde.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <>
       <Navbar />
@@ -156,7 +216,9 @@ export default function AffordabilityCalculatorPage() {
                           onChange={(e) => setAnnualIncome(Number(e.target.value))}
                           className="w-full rounded-[14px] border border-[#D1D5DB] px-[16px] py-[13px] text-[17px] font-semibold outline-none focus:border-[#2E7D32] focus:ring-4 focus:ring-[#2E7D32]/10"
                         />
-                        <span className="text-[17px] font-medium text-[#6B7280]">€</span>
+                        <span className="text-[17px] font-medium text-[#6B7280]">
+                          €
+                        </span>
                       </div>
                       <p className="text-[14px] text-[#6B7280]">
                         Monthly: {formatMonthly(results.monthlyIncome)}
@@ -174,7 +236,9 @@ export default function AffordabilityCalculatorPage() {
                           onChange={(e) => setMonthlyDebts(Number(e.target.value))}
                           className="w-full rounded-[14px] border border-[#D1D5DB] px-[16px] py-[13px] text-[17px] font-semibold outline-none focus:border-[#2E7D32] focus:ring-4 focus:ring-[#2E7D32]/10"
                         />
-                        <span className="text-[17px] font-medium text-[#6B7280]">€</span>
+                        <span className="text-[17px] font-medium text-[#6B7280]">
+                          €
+                        </span>
                       </div>
                       <p className="text-[14px] text-[#6B7280]">
                         Car loans, credit cards, student loans, etc.
@@ -192,7 +256,9 @@ export default function AffordabilityCalculatorPage() {
                           onChange={(e) => setDownPayment(Number(e.target.value))}
                           className="w-full rounded-[14px] border border-[#D1D5DB] px-[16px] py-[13px] text-[17px] font-semibold outline-none focus:border-[#2E7D32] focus:ring-4 focus:ring-[#2E7D32]/10"
                         />
-                        <span className="text-[17px] font-medium text-[#6B7280]">€</span>
+                        <span className="text-[17px] font-medium text-[#6B7280]">
+                          €
+                        </span>
                       </div>
                     </div>
 
@@ -208,14 +274,20 @@ export default function AffordabilityCalculatorPage() {
                           onChange={(e) => setInterestRate(Number(e.target.value))}
                           className="w-full rounded-[14px] border border-[#D1D5DB] px-[16px] py-[13px] text-[17px] font-semibold outline-none focus:border-[#2E7D32] focus:ring-4 focus:ring-[#2E7D32]/10"
                         />
-                        <span className="text-[17px] font-medium text-[#6B7280]">%</span>
+                        <span className="text-[17px] font-medium text-[#6B7280]">
+                          %
+                        </span>
                       </div>
                     </div>
                   </div>
 
-                  <button className="mt-[26px] flex w-full items-center justify-center gap-2 rounded-[14px] bg-[#2E7D32] px-[20px] py-[14px] text-[17px] font-semibold text-white transition hover:bg-[#256A29]">
+                  <button
+                    onClick={handleSaveResults}
+                    disabled={saving}
+                    className="mt-[26px] flex w-full items-center justify-center gap-2 rounded-[14px] bg-[#2E7D32] px-[20px] py-[14px] text-[17px] font-semibold text-white transition hover:bg-[#256A29] disabled:cursor-not-allowed disabled:opacity-70"
+                  >
                     <Save size={16} />
-                    Save Results
+                    {saving ? "Saving..." : "Save Results"}
                   </button>
                 </div>
               </div>
@@ -333,7 +405,9 @@ export default function AffordabilityCalculatorPage() {
                       <BarChart data={results.budgetChart}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
                         <XAxis dataKey="name" />
-                        <YAxis tickFormatter={(value) => `€${Math.round(value / 1000)}k`} />
+                        <YAxis
+                          tickFormatter={(value) => `€${Math.round(Number(value) / 1000)}k`}
+                        />
                         <Tooltip formatter={(value) => formatEuro(Number(value))} />
                         <Bar dataKey="value" radius={[10, 10, 0, 0]}>
                           {results.budgetChart.map((entry, index) => (
@@ -351,8 +425,8 @@ export default function AffordabilityCalculatorPage() {
                         We Recommend
                       </div>
                       <p className="text-[15px] leading-[1.55] text-[#4B5563]">
-                        Stay around {formatEuro(results.recommendedBudget)} for comfortable
-                        living with savings buffer.
+                        Stay around {formatEuro(results.recommendedBudget)} for
+                        comfortable living with savings buffer.
                       </p>
                     </div>
 
@@ -362,8 +436,8 @@ export default function AffordabilityCalculatorPage() {
                         Maximum Budget
                       </div>
                       <p className="text-[15px] leading-[1.55] text-[#4B5563]">
-                        {formatEuro(results.maximumBudget)} is your absolute maximum. Little room
-                        for surprises.
+                        {formatEuro(results.maximumBudget)} is your absolute
+                        maximum. Little room for surprises.
                       </p>
                     </div>
                   </div>
@@ -377,8 +451,8 @@ export default function AffordabilityCalculatorPage() {
                         Ready to explore properties?
                       </h3>
                       <p className="max-w-[760px] text-[16px] text-white/90">
-                        Use our neighborhood finder to discover areas within your budget, or get
-                        pre-approved with a mortgage broker.
+                        Use our neighborhood finder to discover areas within your
+                        budget, or get pre-approved with a mortgage broker.
                       </p>
                     </div>
 
