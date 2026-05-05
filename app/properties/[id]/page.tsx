@@ -725,6 +725,11 @@ export default function PropertyDetailsPage() {
                   icon={<TrendingUp className="h-5 w-5 text-[#1B365D]" />}
                   label="Compare Properties"
                 />
+                <SidebarToolLink
+                  href={`/tools/price-checker?askingPrice=${property.rawPrice}&size=${property.area}&location=${encodeURIComponent(property.location)}`}
+                  icon={<TrendingUp className="h-5 w-5 text-[#1B365D]" />}
+                  label="Price Checker"
+                />
               </div>
 
               <div className="flex items-start gap-3 rounded-lg bg-gradient-to-br from-[#1B365D]/5 to-[#C9A227]/5 p-4">

@@ -220,7 +220,7 @@ export default function HomePage() {
                 "Verified Lawyers",
                 "Expert Brokers",
               ]}
-              href="/professionals"
+              href="/find-professionals"
             />
           </div>
         </div>
